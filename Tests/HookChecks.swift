@@ -300,17 +300,44 @@ func checkHookSignal() throws {
     let store = HookStore(home: home)
     let folder = store.folder
     let socket = folder + "/.mochi-signal"
+    let start = Data(#"{"session_id":"live_1","hook_event_name":"UserPromptSubmit"}"#.utf8)
+    let hook = HookInstaller(agent: .pi, home: home, program: "/A/mochi")
     check(HookSignal(folder: folder) { _ in } == nil && !fm.fileExists(atPath: folder),
           "listening does not create a directory before the first hook")
-    let start = Data(#"{"session_id":"live_1","hook_event_name":"UserPromptSubmit"}"#.utf8)
-    store.record(.pi, input: start)
-    check(store.event(.pi, "live_1")?.kind == .working && !fm.fileExists(atPath: socket),
+    hook.recordIfEnabled(input: start)
+    check(store.event(.pi, "live_1") == nil && store.latest(.pi) == nil &&
+          store.sessions(now: Date(), recent: 60).isEmpty && !fm.fileExists(atPath: folder),
+          "reading events and receiving a disabled callback leave the directory absent")
+    let legacy = HookInstaller(agent: .pi, home: home, program: "/A/AgentShelf",
+                               brand: .init(name: "AgentShelf", key: "agentshelf"))
+    try legacy.turnOn()
+    check(!fm.fileExists(atPath: folder), "installing a legacy hook leaves Mochi's event directory absent")
+    try "keep".write(toFile: hook.path, atomically: true, encoding: .utf8)
+    check((try? hook.turnOn()) == nil && !fm.fileExists(atPath: folder),
+          "a failed installation leaves the event directory absent")
+    try fm.removeItem(atPath: hook.path)
+
+    let standalone = HookStore(home: home + "/standalone")
+    standalone.record(.pi, input: start)
+    check(standalone.event(.pi, "live_1")?.kind == .working &&
+          !fm.fileExists(atPath: standalone.folder + "/.mochi-signal"),
           "a hook saves its file with no listener and creates no socket")
+
+    try hook.turnOn()
+    let created = try fm.attributesOfItem(atPath: folder)
+    let contents = try fm.contentsOfDirectory(atPath: folder)
+    check(created[.posixPermissions] as? Int == 0o700 && contents.isEmpty,
+          "the first enabled hook prepares a private, empty directory before any callback")
     try "keep".write(toFile: socket, atomically: true, encoding: .utf8)
+    store.prepareForListening()
+    let existing = try fm.attributesOfItem(atPath: folder)
+    check(created[.systemFileNumber] as? UInt64 == existing[.systemFileNumber] as? UInt64,
+          "preparing an existing event directory keeps it in place")
     check(HookSignal(folder: folder) { _ in } == nil && (try? String(contentsOfFile: socket, encoding: .utf8)) == "keep",
           "an unrelated file at the signal path survives")
     try fm.removeItem(atPath: socket)
     try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder)
+    store.prepareForListening()
     check(HookSignal(folder: folder) { _ in } == nil, "the listener requires a private directory")
     try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder)
     var paths: [String] = []
@@ -330,9 +357,9 @@ func checkHookSignal() throws {
         check(HookSignal(folder: folder) { _ in } == nil, "a second listener cannot displace the first")
         HookSignal.post("pi-../outside", folder: folder)
         HookSignal.post("other-live_1", folder: folder)
-        store.record(.pi, input: Data(#"{"session_id":"live_1","hook_event_name":"Stop"}"#.utf8))
+        hook.recordIfEnabled(input: Data(#"{"session_id":"live_1","hook_event_name":"Stop"}"#.utf8))
         let deadline = Date().addingTimeInterval(1)
         while paths.isEmpty && Date() < deadline { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }
-        check(sawCommittedFile && paths == [folder + "/pi-live_1"], "only the committed hook path reaches the main queue")
+        check(sawCommittedFile && paths == [folder + "/pi-live_1"], "only the first committed hook path reaches the main queue")
     }
 }

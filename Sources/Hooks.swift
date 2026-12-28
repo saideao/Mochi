@@ -128,6 +128,12 @@ struct HookStore {
 
     init(home: String) { folder = home + "/Library/Application Support/Mochi/events" }
 
+    /// An enabled hook needs a place to bind the listener before its first event.
+    func prepareForListening() {
+        try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true,
+                                                 attributes: [.posixPermissions: 0o700])
+    }
+
     private func path(_ agent: Agent, _ session: String) -> String { "\(folder)/\(agent.rawValue)-\(session)" }
 
     fileprivate static func validSession(_ session: String) -> Bool {
@@ -169,9 +175,13 @@ struct HookStore {
         let cwd = d["cwd"] as? String ?? ""
         let folders = d["workspacePaths"] as? [String] ?? []
 
+        // A stale plugin must not create the directory after it was disabled.
+        if !FileManager.default.fileExists(atPath: folder) {
+            guard enabled() else { return }
+            prepareForListening()
+        }
         // Check under the same lock as forget(). An in-flight callback either finishes
         // before the uninstall clears the events or sees the disabled hook.
-        try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         guard let lock = acquireLock() else { return }
         defer { close(lock) }
         guard enabled() else { return }
@@ -260,7 +270,7 @@ struct HookInstaller {
     }
 
     /// Hook markers and filenames also identify AgentShelf installations during migration.
-    struct Brand {
+    struct Brand: Equatable {
         var name = "Mochi"
         var key = "mochi"
 
@@ -422,10 +432,14 @@ struct HookInstaller {
         HookStore(home: home).record(agent, input: input, now: now, enabled: { isOn }, place: place)
     }
 
-    func turnOn() throws { if !isCurrent { try edit(adding: true) } }
+    func turnOn() throws {
+        if !isCurrent { try edit(adding: true) }
+        if brand == Brand() { HookStore(home: home).prepareForListening() }
+    }
+
     func turnOff() throws {
         if isOn { try edit(adding: false) }
-        if brand.key == Brand().key { HookStore(home: home).forget(agent) }
+        if brand == Brand() { HookStore(home: home).forget(agent) }
     }
 
     /// Avoid adding a second plugin beside a user-customized legacy installation.

@@ -42,19 +42,8 @@ final class MenuPanel: NSPanel, NSWindowDelegate {
         hasShadow = true
         level = .popUpMenu
         collectionBehavior = [.transient, .moveToActiveSpace, .fullScreenAuxiliary]
-        let surface = NSVisualEffectView()
-        surface.material = .popover
-        surface.blendingMode = .behindWindow
-        surface.state = .active
-        surface.wantsLayer = true
-        surface.layer?.cornerRadius = 18
-        surface.layer?.cornerCurve = .continuous
-        surface.layer?.masksToBounds = true
-        surface.layer?.borderWidth = 0.5
-        contentView = surface
-        chrome.frame = surface.bounds
         chrome.autoresizingMask = [.width, .height]
-        surface.addSubview(chrome)
+        contentView = Self.surface(around: chrome)
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true
         scroll.scrollerStyle = .overlay
@@ -62,6 +51,34 @@ final class MenuPanel: NSPanel, NSWindowDelegate {
         scroll.documentView = list
         chrome.addSubview(scroll)
         delegate = self
+    }
+
+    // Use one sheet of regular glass. The system handles tint, contrast and motion.
+    private static func surface(around content: NSView) -> NSView {
+        let radius: CGFloat = 20
+        if #available(macOS 26, *), !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency {
+            // Also support building on a Mac whose Command Line Tools predate SDK 26.
+            if let type = NSClassFromString("NSGlassEffectView") as? NSView.Type {
+                let glass = type.init(frame: .zero)
+                if glass.responds(to: NSSelectorFromString("setContentView:")),
+                   glass.responds(to: NSSelectorFromString("setCornerRadius:")) {
+                    glass.setValue(radius, forKey: "cornerRadius")
+                    glass.setValue(content, forKey: "contentView")
+                    return glass
+                }
+            }
+        }
+        let surface = NSVisualEffectView()
+        surface.material = .popover
+        surface.blendingMode = .behindWindow
+        surface.state = .active
+        surface.wantsLayer = true
+        surface.layer?.cornerRadius = radius
+        surface.layer?.cornerCurve = .continuous
+        surface.layer?.masksToBounds = true
+        surface.layer?.borderWidth = 0.5
+        surface.addSubview(content)
+        return surface
     }
 
     func present() {

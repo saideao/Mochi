@@ -149,14 +149,19 @@ final class Shelf: NSObject, NSApplicationDelegate {
             updater.start()
             #endif
             OldName.move(environment: ProcessInfo.processInfo.environment)
+            let store = HookStore(home: NSHomeDirectory())
+            var hasHooks = false
             for agent in Agent.allCases {
-                HookStore(home: NSHomeDirectory()).forget(agent, olderThan: 24 * 3600)
+                store.forget(agent, olderThan: 24 * 3600)
                 let hooks = installer(agent)
-                if hooks.isOn, !hooks.isCurrent {
+                guard hooks.isOn else { continue }
+                hasHooks = true
+                if !hooks.isCurrent {
                     do { try hooks.turnOn() }
                     catch { history.append("  " + agent.title + ": hook unchanged (check configuration)") }
                 }
             }
+            if hasHooks { store.prepareForListening() }
         }
         item.button?.target = self
         item.button?.action = #selector(clicked)
@@ -695,6 +700,7 @@ final class Shelf: NSObject, NSApplicationDelegate {
                 notes.append("\(agent.title): \(error.localizedDescription)")
             }
         }
+        if !done.isEmpty { refresh() }
         let restart = done.filter { !$0.hasFiles }.map(\.title)
         if !restart.isEmpty {
             notes.append(L("完全退出并重新打开：", "Quit and reopen: ") + restart.joined(separator: L("、", ", ")))

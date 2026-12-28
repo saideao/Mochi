@@ -22,7 +22,7 @@ Codex is running tests, Claude needs your approval, and the project window you j
 - **Pick a window.** If an agent has several windows, hold <kbd>⌥</kbd> and click Mochi or choose **Show All Windows**. Click a preview to bring that window to the front, press <kbd>1</kbd>–<kbd>9</kbd>, or use the arrows and <kbd>Return</kbd>. Press <kbd>Esc</kbd> to cancel. Windows keep their original size and position.
 - **Check progress.** A yellow **1** and a blue **2** mean one session needs approval and two are working. Mochi counts sessions separately, even in the same app. Status updates in place without sounds or pop-ups.
 
-Use **Settings → Choose Apps** to keep just the agents you want in the menu.
+Click the gear in the upper right and select **Choose Apps** to keep just the agents you use. On macOS 26, the menu uses Liquid Glass. Earlier versions and Macs with Reduce Transparency enabled use the standard popover material.
 
 | Indicator | What it means |
 | --- | --- |
@@ -36,9 +36,9 @@ Both permissions are optional. **Screen Recording** on macOS 14 or later enables
 
 ## Install
 
-If you use Mochi 0.11.0 or 0.11.1, [turn off your hooks before installing](Docs/0.11.2.md).
+If you use Mochi 0.11.0 or 0.11.1, [turn off your hooks before installing](Docs/0.11.3.md).
 
-1. Download **Mochi-0.11.2.dmg** from [GitHub Releases](https://github.com/saideao/Mochi/releases/latest). This universal build runs on macOS 13 or later on Apple silicon (`arm64`) and Intel (`x86_64`). The ZIP is for the in-app updater.
+1. Download **Mochi-0.11.3.dmg** from [GitHub Releases](https://github.com/saideao/Mochi/releases/latest). This universal build runs on macOS 13 or later on Apple silicon (`arm64`) and Intel (`x86_64`). The ZIP is for the in-app updater.
 2. Drag **Mochi.app** to **Applications**, eject the disk image, then open Mochi from Applications. Look for its face in the menu bar.
 
 Mochi is signed locally and hasn't been notarized by Apple. If macOS can't verify the developer, check that the DMG came from this repository. Use **System Settings → Privacy & Security → Open Anyway** only if you trust the download. Stop if macOS reports malware or a damaged app.
