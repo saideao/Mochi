@@ -4,9 +4,9 @@ import Foundation
 func checkHooks() throws {
     try checkHookSignal()
     let fm = FileManager.default
-    let root = fm.temporaryDirectory.appendingPathComponent("pal-hooks-\(UUID().uuidString)")
+    let root = fm.temporaryDirectory.appendingPathComponent("mochi-hooks-\(UUID().uuidString)")
     defer { try? fm.removeItem(at: root) }
-    func installer(_ agent: Agent, _ program: String = "/A/Pal") -> HookInstaller {
+    func installer(_ agent: Agent, _ program: String = "/A/mochi") -> HookInstaller {
         HookInstaller(agent: agent, home: root.path, program: program)
     }
     func write(_ path: String, _ text: String) throws {
@@ -15,56 +15,57 @@ func checkHooks() throws {
     }
     func read(_ path: String) -> String { (try? String(contentsOfFile: path, encoding: .utf8)) ?? "" }
 
-    // Recreate both relative symlinks used by the installer. Seed the old settings
-    // before the rename, including an apostrophe that needs shell quoting.
+    // Exercise the regular bundle layout, including shell quoting and a custom
+    // installation path that still refers to the same executable.
     let home = root.path + "/User's Home"
     let apps = home + "/Applications"
-    let previous = apps + "/Pal.app/Contents/MacOS/Pal"
-    let renamed = apps + "/Mochi.app/Contents/MacOS/mochi"
+    let installed = apps + "/Mochi.app/Contents/MacOS/mochi"
+    let custom = home + "/Tools/Mochi.app/Contents/MacOS/mochi"
+    try write(installed, "#!/bin/sh\n")
+    try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: installed)
+    try fm.createDirectory(atPath: home + "/Tools", withIntermediateDirectories: true)
+    try fm.createSymbolicLink(atPath: home + "/Tools/Mochi.app", withDestinationPath: "../Applications/Mochi.app")
+    check(HookStore(home: home).folder == home + "/Library/Application Support/Mochi/events",
+          "Mochi stores its events under its own Application Support directory")
     for agent in Agent.allCases {
-        try HookInstaller(agent: agent, home: home, program: previous).turnOn()
+        try HookInstaller(agent: agent, home: home, program: custom).turnOn()
     }
-    try write(renamed, "#!/bin/sh\n")
-    try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: renamed)
-    try fm.createSymbolicLink(atPath: apps + "/Pal.app", withDestinationPath: "Mochi.app")
-    try fm.createSymbolicLink(atPath: apps + "/Mochi.app/Contents/MacOS/Pal", withDestinationPath: "mochi")
-    // On a case-sensitive volume the installer preserves the old path with a link.
-    let lowercase = apps + "/mochi.app"
-    if !fm.fileExists(atPath: lowercase) {
-        try fm.createSymbolicLink(atPath: lowercase, withDestinationPath: "Mochi.app")
-    }
-    let oldHome = root.path + "/lowercase"
-    let oldHook = HookInstaller(agent: .codex, home: oldHome, program: lowercase + "/Contents/MacOS/mochi")
-    try oldHook.turnOn()
-    let previousText = read(oldHook.path)
-    let updated = HookInstaller(agent: .codex, home: oldHome, program: renamed)
+    let lowercase = apps + "/mochi.app/Contents/MacOS/mochi"
+    let caseHome = root.path + "/case"
+    let initial = HookInstaller(agent: .codex, home: caseHome, program: lowercase)
+    try initial.turnOn()
+    let previousText = read(initial.path)
+    let updated = HookInstaller(agent: .codex, home: caseHome, program: installed)
+    let sameFile = fm.fileExists(atPath: lowercase)
+    check(updated.isCurrent == sameFile, "Mochi.app casing follows the actual installation volume")
     try updated.turnOn()
-    check(updated.isCurrent && read(updated.path) == previousText && !fm.fileExists(atPath: updated.backup),
-          "capitalizing Mochi.app preserves a previously configured hook")
+    check(updated.isCurrent && (sameFile ? read(updated.path) == previousText && !fm.fileExists(atPath: updated.backup)
+                                        : read(updated.backup) == previousText && read(updated.path).contains("/Mochi.app/")),
+          "case-only path differences preserve valid commands and repair missing ones")
     for agent in Agent.allCases {
-        let hook = HookInstaller(agent: agent, home: home, program: renamed)
-        let source = agent == .deepseek ? home + "/Library/Application Support/Pal/deepseek.mjs" : hook.path
+        let hook = HookInstaller(agent: agent, home: home, program: installed)
+        let source = agent == .deepseek ? home + "/Library/Application Support/Mochi/deepseek.mjs" : hook.path
         let before = read(source)
         if agent == .codex {
             let review = hook.codexReview
             check(review?.events == ["UserPromptSubmit", "PermissionRequest", "Stop"], "guide follows installed Codex event order")
-            check(review?.usesPal == true && review?.commands.count == 1 && review?.commands.first?.contains("Pal.app/Contents/MacOS/Pal") == true,
-                  "guide preserves the verified legacy path and shows a shared command once")
+            check(review?.commands.count == 1 && review?.commands.first?.contains("/Tools/Mochi.app/Contents/MacOS/mochi") == true,
+                  "guide preserves a verified custom installation path and shows a shared command once")
             check(read(source) == before && !fm.fileExists(atPath: hook.backup), "opening the guide leaves hooks untouched")
         }
-        check(hook.isOn && hook.isCurrent && before.contains("Pal.app/Contents/MacOS/Pal"),
-              "\(agent) accepts the existing Pal path through both compatibility links")
+        check(hook.isOn && hook.isCurrent && before.contains("/Tools/Mochi.app/Contents/MacOS/mochi"),
+              "\(agent) recognizes the installed app through a user-created link")
         try hook.turnOn()
         check(read(source) == before && !fm.fileExists(atPath: hook.backup),
               "\(agent) leaves the trusted command or plugin byte-for-byte unchanged")
         try hook.turnOff()
-        check(!hook.isOn, "mochi can disable a Pal \(agent) hook")
-        try HookInstaller(agent: agent, home: home, program: previous).turnOn()
-        check(hook.isCurrent && read(source).contains("Mochi.app/Contents/MacOS/mochi"),
-              "\(agent) new hooks use mochi even when launched via the old symlink")
+        check(!hook.isOn, "Mochi can disable a \(agent) hook")
+        try hook.turnOn()
+        check(hook.isCurrent && read(source).contains("/Applications/Mochi.app/Contents/MacOS/mochi"),
+              "\(agent) new hooks use the current installation path")
         if agent == .codex {
             let review = hook.codexReview
-            check(review?.usesPal == false && review?.commands.first?.hasSuffix("Mochi.app/Contents/MacOS/mochi' --hook codex") == true,
+            check(review?.commands.first?.hasSuffix("Mochi.app/Contents/MacOS/mochi' --hook codex") == true,
                   "fresh Codex setup shows the Mochi command")
         }
         let moved = HookInstaller(agent: agent, home: home, program: "/new/mochi")
@@ -72,17 +73,17 @@ func checkHooks() throws {
         try moved.turnOff()
         check(!hook.isOn, "an old mochi location can be removed for \(agent)")
     }
-    let migratedHome = root.path + "/pre-rename"
-    let stale = HookInstaller(agent: .codex, home: migratedHome, program: "/missing/Pal")
+    let migratedHome = root.path + "/relocated"
+    let stale = HookInstaller(agent: .codex, home: migratedHome, program: "/missing/mochi")
     try stale.turnOn()
-    let fixed = HookInstaller(agent: .codex, home: migratedHome, program: renamed)
-    check(fixed.isOn && !fixed.isCurrent, "a missing Pal executable is not accepted as a compatibility link")
+    let fixed = HookInstaller(agent: .codex, home: migratedHome, program: installed)
+    check(fixed.isOn && !fixed.isCurrent, "a missing executable is not accepted as the installed copy")
     check(fixed.codexReview == nil, "guide never recommends trusting a broken link")
     try fixed.turnOn()
-    check(fixed.isCurrent && read(fixed.backup).contains("/missing/Pal") && !read(fixed.path).contains("/missing/Pal"),
-          "a broken Codex command is backed up and upgraded to mochi")
+    check(fixed.isCurrent && read(fixed.backup).contains("/missing/mochi") && !read(fixed.path).contains("/missing/mochi"),
+          "a broken Codex command is backed up and updated to the current location")
 
-    let reviewHook = installer(.codex, renamed)
+    let reviewHook = installer(.codex, installed)
     check(reviewHook.codexReview == nil, "guide has no command for disabled hooks")
     let userHooks = #"{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"my-custom-handler"}]}]}}"#
     try write(reviewHook.path, userHooks)
@@ -93,14 +94,14 @@ func checkHooks() throws {
     try write(reviewHook.path, incomplete)
     check(reviewHook.isOn && reviewHook.codexReview == nil && read(reviewHook.path) == incomplete,
           "partial configuration shows no trust recommendation and is not rewritten")
-    check(HookInstaller(agent: .claude, home: home, program: renamed).codexReview == nil,
+    check(HookInstaller(agent: .claude, home: home, program: installed).codexReview == nil,
           "Codex review is not offered for other agents")
 
     let named = installer(.antigravity)
-    let conflict = #"{"pal":{"Stop":[{"type":"command","command":"my-personal-script"}]}}"#
+    let conflict = #"{"mochi":{"Stop":[{"type":"command","command":"my-personal-script"}]}}"#
     try write(named.path, conflict)
     check(!named.isOn && (try? named.turnOn()) == nil && read(named.path) == conflict,
-          "an unrelated Antigravity group named pal is left untouched")
+          "an unrelated Antigravity group named mochi is left untouched")
     let original = #"{"mine":{"Stop":[{"type":"command","command":"my-personal-script"}]}}"#
     try write(named.path, original)
     try named.turnOn()
@@ -109,17 +110,17 @@ func checkHooks() throws {
     try named.turnOff()
     check(!named.isOn && read(named.path).contains("another-script") && read(named.path).contains("my-personal-script"),
           "a shared Antigravity group keeps the user's handlers")
-    check(read(named.backup) == original && read(named.path + ".pal-latest-backup") == shared,
+    check(read(named.backup) == original && read(named.path + ".mochi-latest-backup") == shared,
           "the initial backup survives and the latest edit is backed up too")
     let mode = try fm.attributesOfItem(atPath: named.backup)[.posixPermissions] as? Int
     check(mode == 0o600, "hook backups are private")
 
     let claude = installer(.claude)
-    let wrapper = #"{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"wrapper '/A/Pal' --hook claude"}]}]}}"#
+    let wrapper = #"{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"wrapper '/A/mochi' --hook claude"}]}]}}"#
     try write(claude.path, wrapper)
-    check(!claude.isOn, "a command mentioning Pal is not automatically owned by Pal")
+    check(!claude.isOn, "a command mentioning Mochi is not automatically owned by Mochi")
     try claude.turnOn()
-    try installer(.claude, "/new/Pal").turnOn()
+    try installer(.claude, "/new/mochi").turnOn()
     try claude.turnOff()
     check(read(claude.path).contains("wrapper") && read(claude.backup) == wrapper, "moves preserve wrappers and the initial backup")
 
@@ -203,7 +204,7 @@ func checkHooks() throws {
         check((try? plugin.turnOn()) == nil && (try? plugin.turnOff()) == nil && read(plugin.path) == custom,
               "\(agent) will not replace or remove a modified plugin")
         try write(plugin.path, original)
-        let moved = installer(agent, "/new location/Pal")
+        let moved = installer(agent, "/new location/mochi")
         try moved.turnOn()
         check(moved.isCurrent && read(plugin.backup) == original, "\(agent) can safely update an unmodified plugin")
         moved.recordIfEnabled(input: input)
@@ -212,39 +213,41 @@ func checkHooks() throws {
         moved.recordIfEnabled(input: input)
         check(!moved.isOn && store.event(agent, "test") == nil, "\(agent) ignores a delayed callback after uninstall")
 
-        let old: String
+        let changedBehavior: String
         if agent == .pi {
-            old = original.replacingOccurrences(of: #"tell("Question")"#, with: #"tell("PermissionRequest")"#)
+            changedBehavior = original.replacingOccurrences(of: #"tell("Question")"#, with: #"tell("PermissionRequest")"#)
         } else {
-            old = original.replacingOccurrences(of: "      report(id, \"PermissionRequest\", cwd)\n      break\n", with: "")
+            changedBehavior = original.replacingOccurrences(of: "      report(id, \"PermissionRequest\", cwd)\n      break\n", with: "")
                 .replacingOccurrences(of: #"report(id, "Question", cwd)"#, with: #"report(id, "PermissionRequest", cwd)"#)
         }
-        let customized = old + "// user changes\n"
-        try write(plugin.path, customized)
-        check((try? moved.turnOn()) == nil && (try? moved.turnOff()) == nil && read(plugin.path) == customized,
-              "\(agent) keeps a customized 0.8.1 plugin")
-        try write(plugin.path, old)
-        check(plugin.isOn && !plugin.isCurrent, "\(agent) recognizes the older question behavior")
+        try write(plugin.path, changedBehavior)
+        check(plugin.isOn && !plugin.isCurrent, "\(agent) detects modified question handling")
+        check((try? moved.turnOn()) == nil && (try? moved.turnOff()) == nil && read(plugin.path) == changedBehavior,
+              "\(agent) protects a plugin with only an inline behavior change")
+        let second = installer(agent, "/Other/Mochi.app/Contents/MacOS/mochi")
+        try write(plugin.path, original)
+        try second.turnOn()
+        let secondScript = read(plugin.path)
         try moved.turnOn()
-        check(moved.isCurrent && read(plugin.path + ".pal-latest-backup") == old && read(plugin.backup) == original,
-              "\(agent) upgrades the exact 0.8.1 plugin and keeps both backups")
+        check(moved.isCurrent && read(plugin.path + ".mochi-latest-backup") == secondScript && read(plugin.backup) == original,
+              "\(agent) preserves the initial and most recent backup after repeated moves")
         try moved.turnOff()
     }
 
     let dsh = installer(.deepseek)
-    let script = root.path + "/Library/Application Support/Pal/deepseek.mjs"
+    let script = root.path + "/Library/Application Support/Mochi/deepseek.mjs"
     try write(dsh.path, "unsupported: true\n")
     check((try? dsh.turnOn()) == nil && !fm.fileExists(atPath: script), "invalid YAML leaves no orphaned script")
-    let duplicate = "- insert:\n    - id: 'pal' # mine\n      name: custom\n"
+    let duplicate = "- insert:\n    - id: 'mochi' # mine\n      name: custom\n"
     try write(dsh.path, duplicate)
     check((try? dsh.turnOn()) == nil && read(dsh.path) == duplicate, "DeepSeek refuses a conflicting plugin id")
     let yaml = "- id: web\n  config:\n    port: 1\n"
-    let blocked = HookInstaller(agent: .deepseek, home: root.path + "/blocked", program: "/A/Pal")
+    let blocked = HookInstaller(agent: .deepseek, home: root.path + "/blocked", program: "/A/mochi")
     try write(blocked.path, yaml)
     try write(blocked.backup, "first backup")
-    try fm.createDirectory(atPath: blocked.path + ".pal-latest-backup", withIntermediateDirectories: true)
+    try fm.createDirectory(atPath: blocked.path + ".mochi-latest-backup", withIntermediateDirectories: true)
     check((try? blocked.turnOn()) == nil && read(blocked.path) == yaml &&
-          !fm.fileExists(atPath: root.path + "/blocked/Library/Application Support/Pal/deepseek.mjs"),
+          !fm.fileExists(atPath: root.path + "/blocked/Library/Application Support/Mochi/deepseek.mjs"),
           "DeepSeek rolls back script installation if writing the settings backup fails")
     try write(dsh.path, yaml)
     try dsh.turnOn()
@@ -255,7 +258,7 @@ func checkHooks() throws {
     check(!dsh.isOn && !fm.fileExists(atPath: script) && read(dsh.path) == yaml.replacingOccurrences(of: "\n", with: "\r\n"),
           "DeepSeek removes the reference and script without reformatting the user's YAML")
     try dsh.turnOn()
-    let edited = read(dsh.path).replacingOccurrences(of: "id: pal", with: "id: custom")
+    let edited = read(dsh.path).replacingOccurrences(of: "id: mochi", with: "id: custom")
     try write(dsh.path, edited)
     check((try? dsh.turnOff()) == nil && read(dsh.path) == edited && fm.fileExists(atPath: script),
           "an edited patch cannot be silently detached from its script")
@@ -264,7 +267,7 @@ func checkHooks() throws {
     try legacy.turnOn()
     let changed = read(legacy.path) + "\n// custom\n"
     try write(legacy.path, changed)
-    OldName.moveHooks(home: root.path, program: "/A/Pal")
+    OldName.moveHooks(home: root.path, program: "/A/mochi")
     check(!installer(.pi).isOn && read(legacy.path) == changed, "migration skips a customized legacy plugin")
 
     func report(_ event: String, _ at: Int) {

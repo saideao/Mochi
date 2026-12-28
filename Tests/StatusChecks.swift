@@ -3,7 +3,7 @@ import Foundation
 /// Regression fixtures live in an isolated home. No application or real hook is started.
 func checkStatuses() throws {
     let fm = FileManager.default, now = Date(), iso = ISO8601DateFormatter()
-    let home = fm.temporaryDirectory.appendingPathComponent("pal-status-" + UUID().uuidString).path
+    let home = fm.temporaryDirectory.appendingPathComponent("mochi-status-" + UUID().uuidString).path
     defer { try? fm.removeItem(atPath: home) }
     let reader = SessionReader(home: home)
     let store = HookStore(home: home)

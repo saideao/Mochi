@@ -5,7 +5,7 @@ var failures = 0
 func check(_ ok: Bool, _ what: String) { print(ok ? "ok   " : "FAIL ", what); if !ok { failures += 1 } }
 
 let now = Date()
-let home = NSTemporaryDirectory() + "pal-\(UUID().uuidString)"
+let home = NSTemporaryDirectory() + "mochi-\(UUID().uuidString)"
 let iso = ISO8601DateFormatter()
 func stamp(_ ago: TimeInterval) -> String { iso.string(from: now.addingTimeInterval(-ago)) }
 func write(_ path: String, _ lines: [[String: Any]], ago: TimeInterval = 0) {
@@ -137,7 +137,7 @@ let original = """
 """
 func text(_ path: String) -> String { (try? String(contentsOfFile: path, encoding: .utf8)) ?? "" }
 func value(_ s: String) -> NSDictionary? { Transcript.object(Data(s.utf8)) as NSDictionary? }
-func installer(_ agent: Agent, _ program: String = "/Apps/It's/Pal") -> HookInstaller { HookInstaller(agent: agent, home: home, program: program) }
+func installer(_ agent: Agent, _ program: String = "/Apps/It's/mochi") -> HookInstaller { HookInstaller(agent: agent, home: home, program: program) }
 try! original.write(toFile: settings, atomically: true, encoding: .utf8)
 try! installer(.claude).turnOn()
 check(installer(.claude).isOn && installer(.claude).isCurrent, "hooks are on")
@@ -146,18 +146,18 @@ check(text(settings).contains("\"zeta\": 0.10") && text(settings).contains("say 
 let once = text(settings)
 try! installer(.claude).turnOn()
 check(text(settings) == once, "turning on twice changes nothing")
-check(!installer(.claude, "/New/Pal").isCurrent, "a moved app is noticed")
-try! installer(.claude, "/New/Pal").turnOn()
-check(installer(.claude, "/New/Pal").isCurrent && !text(settings).contains("It's"), "a moved app replaces its hooks")
+check(!installer(.claude, "/New/mochi").isCurrent, "a moved app is noticed")
+try! installer(.claude, "/New/mochi").turnOn()
+check(installer(.claude, "/New/mochi").isCurrent && !text(settings).contains("It's"), "a moved app replaces its hooks")
 try! installer(.claude).turnOff()
 check(!installer(.claude).isOn && value(text(settings)) == value(original), "turning off leaves the settings as they were")
 
 // Our command added by hand beside someone else's, in one group
-let mine = "[ ! -x '/A/Pal' ] || '/A/Pal' --hook claude"
+let mine = "[ ! -x '/A/mochi' ] || '/A/mochi' --hook claude"
 let shared: [String: Any] = ["hooks": ["Stop": [["matcher": "", "hooks": [["type": "command", "command": mine], ["type": "command", "command": "say hi"]]]]]]
 try! JSONSerialization.data(withJSONObject: shared).write(to: URL(fileURLWithPath: settings))
 try! installer(.claude).turnOff()
-check(!text(settings).contains("Pal") && text(settings).contains("say hi"), "a shared group keeps the other command")
+check(!text(settings).contains("mochi") && text(settings).contains("say hi"), "a shared group keeps the other command")
 
 for bad in ["{\"a\": 1,", "[]", "{\"hooks\": []}", "{\"hooks\": {\"Stop\": 3}}"] {
     try! bad.write(toFile: settings, atomically: true, encoding: .utf8)
@@ -176,7 +176,7 @@ for agent in Agent.allCases where !agent.hasFiles {
     check(!i.isOn, "\(agent) starts off")
     try! i.turnOn()
     check(i.isOn && i.isCurrent && i.isPresent, "\(agent) turns on")
-    check(!installer(agent, "/New/Pal").isCurrent, "\(agent) notices a moved app")
+    check(!installer(agent, "/New/mochi").isCurrent, "\(agent) notices a moved app")
     try! i.turnOff()
     check(!i.isOn, "\(agent) turns off")
 }
@@ -188,21 +188,21 @@ let gemini = home + "/.gemini/config/hooks.json"
 try! "{\"mine\": {\"Stop\": [{\"type\": \"command\", \"command\": \"x\"}]}}".write(toFile: gemini, atomically: true, encoding: .utf8)
 try! installer(.antigravity).turnOn()
 try! installer(.antigravity).turnOff()
-check(text(gemini).contains("\"mine\"") && !text(gemini).contains("\"pal\""), "Antigravity keeps other hooks")
+check(text(gemini).contains("\"mine\"") && !text(gemini).contains("\"mochi\""), "Antigravity keeps other hooks")
 
 let patch = home + "/.dsh/cordis.patch.yml"
 let yaml = "# mine\n- id: web\n  config:\n    port: 1\n"
 try! yaml.write(toFile: patch, atomically: true, encoding: .utf8)
 try! installer(.deepseek).turnOn()
 try! installer(.deepseek).turnOn()
-check(text(patch).hasPrefix(yaml) && text(patch).components(separatedBy: "id: pal").count == 2, "DeepSeek lines are added once, at the end")
+check(text(patch).hasPrefix(yaml) && text(patch).components(separatedBy: "id: mochi").count == 2, "DeepSeek lines are added once, at the end")
 try! installer(.deepseek).turnOff()
 check(text(patch) == yaml, "and taken out exactly")
 for bad in ["[]", "a: 1\n", "---\n- id: x\n"] {
     try! bad.write(toFile: patch, atomically: true, encoding: .utf8)
     check((try? installer(.deepseek).turnOn()) == nil && text(patch) == bad, "left alone: \(bad.debugDescription)")
 }
-let own = home + "/.pi/agent/extensions/pal.js"
+let own = home + "/.pi/agent/extensions/mochi.js"
 try! "export default 1".write(toFile: own, atomically: true, encoding: .utf8)
 check((try? installer(.pi).turnOn()) == nil && text(own) == "export default 1", "a plugin of yours with our name is left alone")
 
@@ -271,15 +271,15 @@ let before = "{\n  \"model\": \"x\"\n}\n"
 try! before.write(toFile: past + "/.claude/settings.json", atomically: true, encoding: .utf8)
 let oldBrand = HookInstaller.Brand(name: "AgentShelf", key: "agentshelf")
 for agent in Agent.allCases where agent != .codex { try! HookInstaller(agent: agent, home: past, program: "/A/AgentShelf", brand: oldBrand).turnOn() }
-OldName.moveHooks(home: past, program: "/A/Pal")
+OldName.moveHooks(home: past, program: "/A/mochi")
 check(Agent.allCases.allSatisfy { agent in
-    let new = HookInstaller(agent: agent, home: past, program: "/A/Pal")
+    let new = HookInstaller(agent: agent, home: past, program: "/A/mochi")
     return new.isOn == (agent != .codex) && (agent == .codex || new.isCurrent) && !HookInstaller(agent: agent, home: past, program: "", brand: oldBrand).isOn
 }, "hooks move to the new name, and only those that were on")
 let leftovers = FileManager.default.enumerator(atPath: past)!.compactMap { $0 as? String }.filter { !$0.hasSuffix("-backup") }
     .filter { (FileManager.default.contents(atPath: past + "/" + $0).map { String(decoding: $0, as: UTF8.self) } ?? "").lowercased().contains("agentshelf") || $0.contains("agentshelf") }
 check(leftovers.isEmpty, "nothing of the old name is left \(leftovers)")
-try! HookInstaller(agent: .claude, home: past, program: "/A/Pal").turnOff()
+try! HookInstaller(agent: .claude, home: past, program: "/A/mochi").turnOff()
 check(text(past + "/.claude/settings.json") == before, "and the settings are as they were")
 
 // Codex in VS Code: one server for all folders

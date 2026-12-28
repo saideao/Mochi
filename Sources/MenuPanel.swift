@@ -1,10 +1,26 @@
 import AppKit
 
+/// Match the original NSMenu's typography and let AppKit measure the menu width.
+enum MenuStyle {
+    static let iconSize: CGFloat = 22
+    static let nameFont = NSFont.menuFont(ofSize: 0)
+    static let detailFont = NSFont.menuFont(ofSize: 11)
+    static let gap = "   "
+    static let gapWidth = (gap as NSString).size(withAttributes: [.font: detailFont]).width
+
+    static func title(for row: Row) -> NSAttributedString {
+        let text = NSMutableAttributedString(string: row.title, attributes: [.font: nameFont])
+        text.append(NSAttributedString(string: gap + row.detail, attributes: [.font: detailFont]))
+        return text
+    }
+}
+
 /// A short-lived, nonactivating panel. The settings tree stays a native NSMenu.
 final class MenuPanel: NSPanel, NSWindowDelegate {
     private let commands: NSMenu
     private let anchor: NSStatusBarButton
     private let closed: () -> Void
+    private let chrome = MenuList()
     private let scroll = NSScrollView()
     private let list = MenuList()
     private var buttons = [Int: MenuButton]()
@@ -26,29 +42,25 @@ final class MenuPanel: NSPanel, NSWindowDelegate {
         hasShadow = true
         level = .popUpMenu
         collectionBehavior = [.transient, .moveToActiveSpace, .fullScreenAuxiliary]
-        appearance = NSAppearance(named: .darkAqua)
         let surface = NSVisualEffectView()
-        surface.material = .hudWindow
+        surface.material = .popover
         surface.blendingMode = .behindWindow
         surface.state = .active
         surface.wantsLayer = true
         surface.layer?.cornerRadius = 18
         surface.layer?.cornerCurve = .continuous
         surface.layer?.masksToBounds = true
-        surface.layer?.borderWidth = 1
-        surface.layer?.borderColor = NSColor.white.withAlphaComponent(0.24).cgColor
+        surface.layer?.borderWidth = 0.5
         contentView = surface
-        let tint = MenuTint()
-        tint.frame = surface.bounds
-        tint.autoresizingMask = [.width, .height]
-        surface.addSubview(tint)
+        chrome.frame = surface.bounds
+        chrome.autoresizingMask = [.width, .height]
+        surface.addSubview(chrome)
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true
         scroll.scrollerStyle = .overlay
         scroll.autohidesScrollers = true
         scroll.documentView = list
-        scroll.autoresizingMask = [.width, .height]
-        surface.addSubview(scroll)
+        chrome.addSubview(scroll)
         delegate = self
     }
 
@@ -95,23 +107,46 @@ final class MenuPanel: NSPanel, NSWindowDelegate {
         guard let host = anchor.window, let screen = host.screen ?? NSScreen.main else { return dismiss() }
         let area = screen.visibleFrame
         let center = host.convertToScreen(anchor.convert(anchor.bounds, to: nil))
-        let top = min(center.minY - 5, area.maxY - 3)
-        let width = min(area.width - 12, MenuButton.width(for: commands.items))
+        let top = min(center.minY - 2, area.maxY - 1)
+        let width = min(area.width - 12, max(248, commands.size.width), 380)
         let x = max(area.minX + 6, min(center.midX - width/2, area.maxX - 6 - width))
-        for v in list.subviews { v.removeFromSuperview() }
+        for view in chrome.subviews where view !== scroll { view.removeFromSuperview() }
+        for view in list.subviews { view.removeFromSuperview() }
         buttons.removeAll()
+
+        let header: CGFloat = 42, footer: CGFloat = 44, rowHeight: CGFloat = 28
+        let entries = commands.items.enumerated().filter { !$0.element.isSeparatorItem }
+        let count = entries.filter { MenuButton.kind(of: $0.element) == .entry }.count
+        let body = rowHeight * CGFloat(count)
+        let height = min(header + body + footer, top - area.minY - 6)
+        setFrame(NSRect(x: round(x), y: top - height, width: width, height: height), display: false)
+        scroll.frame = NSRect(x: 0, y: header, width: width, height: height - header - footer)
+        list.frame = NSRect(x: 0, y: 0, width: width, height: body)
+
+        let title = NSTextField(labelWithString: appName)
+        title.font = .systemFont(ofSize: 14, weight: .semibold)
+        title.textColor = .labelColor
+        title.sizeToFit()
+        title.frame.origin = NSPoint(x: 16, y: round((header + 2 - title.frame.height) / 2))
+        chrome.addSubview(title)
+        let rule = NSBox(frame: NSRect(x: 0, y: height - footer + 4, width: width, height: 1))
+        rule.boxType = .separator
+        chrome.addSubview(rule)
+
+        // Only the list scrolls. Keep the settings gear and window action within reach.
         var y: CGFloat = 0
-        for (i, command) in commands.items.enumerated() {
-            if command.isSeparatorItem {
-                let line = NSView(frame: NSRect(x: 19, y: y + 4, width: width - 38, height: 1))
-                line.wantsLayer = true
-                line.layer?.backgroundColor = NSColor.white.withAlphaComponent(0.15).cgColor
-                list.addSubview(line)
-                y += 9
-                continue
+        for (i, command) in entries {
+            let kind = MenuButton.kind(of: command)
+            let frame: NSRect
+            switch kind {
+            case .settings: frame = NSRect(x: width - 39, y: 8, width: 28, height: 28)
+            case .overview: frame = NSRect(x: 6, y: height - 36, width: width - 80, height: 30)
+            case .quit: frame = NSRect(x: width - 70, y: height - 36, width: 64, height: 30)
+            case .entry:
+                frame = NSRect(x: 6, y: y, width: width - 12, height: rowHeight)
+                y += rowHeight
             }
-            let height: CGFloat = command.representedObject is Row ? 34 : 40
-            let button = MenuButton(command, frame: NSRect(x: 7, y: y, width: width - 14, height: height))
+            let button = MenuButton(command, kind: kind, frame: frame)
             button.tag = i
             button.target = self
             button.action = #selector(chosen(_:))
@@ -119,14 +154,9 @@ final class MenuPanel: NSPanel, NSWindowDelegate {
                 guard let self, !self.trackingSettings else { return }
                 if inside { self.select(i) } else if self.selection == i { self.select(nil) }
             }
-            list.addSubview(button)
+            (kind == .entry ? list : chrome).addSubview(button)
             buttons[i] = button
-            y += height
         }
-        let height = min(y + 16, top - area.minY - 6)
-        setFrame(NSRect(x: round(x), y: top - height, width: width, height: height), display: false)
-        scroll.frame = NSRect(x: 0, y: 8, width: width, height: height - 16)
-        list.frame = NSRect(x: 0, y: 0, width: width, height: y)
         invalidateShadow()
     }
 
@@ -168,7 +198,8 @@ final class MenuPanel: NSPanel, NSWindowDelegate {
     }
 
     override func keyDown(with event: NSEvent) {
-        let keys = buttons.keys.sorted().filter { buttons[$0]?.isEnabled == true }
+        let keys = buttons.values.filter(\.isEnabled)
+            .sorted { ($0.kind.rawValue, $0.tag) < ($1.kind.rawValue, $1.tag) }.map(\.tag)
         switch event.keyCode {
         case 53: dismiss()
         case 125, 126:
@@ -192,37 +223,60 @@ final class MenuPanel: NSPanel, NSWindowDelegate {
 
 private final class MenuList: NSView {
     override var isFlipped: Bool { true }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        if superview is NSVisualEffectView {
+            effectiveAppearance.performAsCurrentDrawingAppearance {
+                superview?.layer?.borderColor = NSColor.labelColor.withAlphaComponent(0.16).cgColor
+            }
+        }
+    }
 }
 
-private final class MenuTint: NSView {
-    override func draw(_ dirtyRect: NSRect) {
-        let top = NSColor(srgbRed: 0.17, green: 0.18, blue: 0.23, alpha: 0.87)
-        let bottom = NSColor(srgbRed: 0.10, green: 0.10, blue: 0.15, alpha: 0.90)
-        NSGradient(starting: top, ending: bottom)?.draw(in: bounds, angle: -85)
-    }
+private final class MenuSymbol: NSImageView {
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
 private final class MenuButton: NSButton {
+    enum Kind: Int { case entry, overview, quit, settings }
+
+    static func kind(of item: NSMenuItem) -> Kind {
+        if item.submenu != nil { return .settings }
+        if item.keyEquivalentModifierMask == .command {
+            if item.keyEquivalent == "a" { return .overview }
+            if item.keyEquivalent == "q" { return .quit }
+        }
+        return .entry
+    }
+
+    let kind: Kind
     let command: NSMenuItem
     var hover: ((Bool) -> Void)?
     var selected = false { didSet { needsDisplay = true } }
-    private static let nameFont = NSFont.systemFont(ofSize: 16, weight: .medium)
-    private static let detailFont = NSFont.systemFont(ofSize: 13.5, weight: .medium)
 
-    static func width(for items: [NSMenuItem]) -> CGFloat {
-        var width: CGFloat = 326
-        for item in items {
-            guard let row = item.representedObject as? Row else { continue }
-            width = max(width, 111 + (row.title as NSString).size(withAttributes: [.font: nameFont]).width +
-                        (row.detail as NSString).size(withAttributes: [.font: detailFont]).width)
-        }
-        return min(ceil(width), 460)
-    }
-
-    init(_ item: NSMenuItem, frame: NSRect) {
+    init(_ item: NSMenuItem, kind: Kind, frame: NSRect) {
+        self.kind = kind
         command = item
         super.init(frame: frame)
         isBordered = false
+        let symbol: String?
+        switch kind {
+        case .settings: symbol = "gearshape"
+        case .overview: symbol = "square.grid.2x2"
+        case .quit: symbol = "power"
+        case .entry: symbol = nil
+        }
+        if let symbol, let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil) {
+            let icon = MenuSymbol(image: image)
+            icon.setAccessibilityElement(false)
+            let size: CGFloat = kind == .settings ? 17 : 14
+            icon.frame = NSRect(x: round(kind == .settings ? (frame.width - size) / 2 : 10),
+                                y: round((frame.height - size) / 2), width: size, height: size)
+            icon.imageScaling = .scaleProportionallyUpOrDown
+            icon.contentTintColor = .labelColor.withAlphaComponent(0.72)
+            addSubview(icon)
+        }
         focusRingType = .none
         isEnabled = item.action != nil || item.submenu != nil
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.activeAlways, .mouseEnteredAndExited, .inVisibleRect], owner: self))
@@ -237,18 +291,19 @@ private final class MenuButton: NSButton {
         let row = command.representedObject as? Row
         let label = row.map { $0.title + ", " + $0.detail } ?? command.title
         setAccessibilityLabel(label)
-        toolTip = row == nil ? nil : label
+        toolTip = command.keyEquivalentModifierMask == .command && !command.keyEquivalent.isEmpty
+            ? label + "  ⌘" + command.keyEquivalent.uppercased() : label
         needsDisplay = true
     }
 
     override func draw(_ dirtyRect: NSRect) {
         if selected || isHighlighted {
-            NSColor.white.withAlphaComponent(isHighlighted ? 0.17 : 0.11).setFill()
-            NSBezierPath(roundedRect: bounds.insetBy(dx: 0, dy: 1), xRadius: 10, yRadius: 10).fill()
+            NSColor.labelColor.withAlphaComponent(isHighlighted ? 0.14 : 0.08).setFill()
+            NSBezierPath(roundedRect: bounds.insetBy(dx: 0, dy: 1), xRadius: 9, yRadius: 9).fill()
         }
-        let right = bounds.maxX - 13
-        let white = NSColor(white: isEnabled ? 0.97 : 0.68, alpha: 1)
-        let muted = NSColor(white: 0.65, alpha: 1)
+        let right = bounds.maxX - 11
+        let primary: NSColor = isEnabled ? .labelColor : .secondaryLabelColor
+        let muted = NSColor.secondaryLabelColor
         @discardableResult
         func label(_ value: String, _ font: NSFont, _ color: NSColor, x: CGFloat, max: CGFloat, trailing: Bool = false) -> CGFloat {
             let style = NSMutableParagraphStyle()
@@ -259,24 +314,41 @@ private final class MenuButton: NSButton {
             str.draw(in: NSRect(x: trailing ? x - width : x, y: round(bounds.midY - size.height/2), width: width, height: ceil(size.height)))
             return width
         }
-        if let row = command.representedObject as? Row {
-            command.image?.draw(in: CGRect(x: 10, y: bounds.midY - 13.5, width: 27, height: 27), from: .zero,
-                                operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
-            let space = right - 47 - 30
-            let need = ceil((row.detail as NSString).size(withAttributes: [.font: Self.detailFont]).width) + 1
-            let width = label(row.title, Self.nameFont, white, x: 47, max: space - min(need, space * 0.64))
-            label(row.detail, Self.detailFont, row.status.color ?? muted, x: 56 + width, max: space - width)
-        } else {
-            let x: CGFloat = command.image == nil ? 13 : 39
-            command.image?.draw(in: CGRect(x: 13, y: bounds.midY-9, width: 18, height: 18), from: .zero,
-                                operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
-            label(command.title, .systemFont(ofSize: 16), white, x: x, max: right - x - 50)
+        switch kind {
+        case .settings: return
+        case .overview, .quit:
+            let text = kind == .quit ? L("退出", "Quit") : command.title
+            label(text, .systemFont(ofSize: 12), primary, x: 30, max: bounds.width - 33)
+            return
+        case .entry: break
         }
-        if command.submenu != nil {
-            label("›", .systemFont(ofSize: 24, weight: .medium), white, x: right, max: 22, trailing: true)
-        } else if !command.keyEquivalent.isEmpty {
-            let prefix = command.keyEquivalentModifierMask.contains(.command) ? "⌘ " : ""
-            label(prefix + command.keyEquivalent.uppercased(), .systemFont(ofSize: 15), muted, x: right, max: 48, trailing: true)
+        if let row = command.representedObject as? Row {
+            let icon = MenuStyle.iconSize
+            command.image?.draw(in: CGRect(x: 10, y: bounds.midY - icon/2, width: icon, height: icon), from: .zero,
+                                operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+            let x = 10 + icon + 7
+            let space = right - x - MenuStyle.gapWidth - 20
+            let need = ceil((row.detail as NSString).size(withAttributes: [.font: MenuStyle.detailFont]).width) + 1
+            let width = label(row.title, MenuStyle.nameFont, primary, x: x, max: space - min(need, space * 0.64))
+            let light = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .aqua
+            let detail: NSColor
+            switch row.status {
+            case .needsApproval where light: detail = NSColor(srgbRed: 0.51, green: 0.36, blue: 0, alpha: 1)
+            case .done where light: detail = NSColor(srgbRed: 0.06, green: 0.46, blue: 0.21, alpha: 1)
+            case .needsYou where light, .maybeWaiting where light: detail = NSColor(srgbRed: 0.67, green: 0.30, blue: 0, alpha: 1)
+            default: detail = row.status.color ?? muted
+            }
+            label(row.detail, MenuStyle.detailFont, detail, x: x + width + MenuStyle.gapWidth, max: space - width)
+        } else {
+            let x: CGFloat = command.image == nil ? 11 : 33
+            command.image?.draw(in: CGRect(x: 11, y: bounds.midY-8, width: 16, height: 16), from: .zero,
+                                operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+            let reserve: CGFloat = command.keyEquivalent.isEmpty && command.submenu == nil ? 0 : 36
+            label(command.title, MenuStyle.nameFont, primary, x: x, max: right - x - reserve)
+        }
+        if !command.keyEquivalent.isEmpty {
+            label(command.keyEquivalent, .monospacedDigitSystemFont(ofSize: 12, weight: .regular),
+                  muted, x: right, max: 20, trailing: true)
         }
     }
 }

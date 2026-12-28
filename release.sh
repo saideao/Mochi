@@ -17,10 +17,12 @@ version=$(source_value CFBundleShortVersionString)
 build=$(source_value CFBundleVersion)
 repo=$(source_value MochiRepository)
 key=$(source_value SUPublicEDKey)
-account=io.github.pal-menubar
+bundle_id=io.github.saideao.Mochi
+account=${MOCHI_SPARKLE_ACCOUNT:-$bundle_id}
 printf '%s\n' "$version" | grep -Eq '^[0-9]+(\.[0-9]+){1,2}$' || fail "Invalid version"
 printf '%s\n' "$repo" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+$' || fail "Expected owner/repo"
-[ -n "$key" ] && [ "$(source_value CFBundleIdentifier)" = "$account" ] || fail "Check the signing key and bundle ID"
+[ "$(source_value CFBundleIdentifier)" = "$bundle_id" ] || fail "Unexpected bundle ID in Info.plist"
+[ -n "$key" ] || fail "Missing SUPublicEDKey in Info.plist"
 base="https://github.com/$repo/releases"
 prefix="$base/download/v$version/"
 out="$PWD/build/releases/v$version"
@@ -37,7 +39,7 @@ MOCHI_CHANNEL=release ./build.sh "$app"
 check_info() {
     [ "$(plutil -extract "$1" raw -o - "$app/Contents/Info.plist")" = "$2" ] || fail "Unexpected $1 in release app"
 }
-check_info CFBundleIdentifier "$account"
+check_info CFBundleIdentifier "$bundle_id"
 check_info CFBundleVersion "$build"
 check_info CFBundleShortVersionString "$version"
 check_info MochiChannel release
@@ -67,7 +69,7 @@ expect "count($item)" 1
 expect "count($item/enclosure)" 1
 expect "$item/*[local-name()='version']" "$build"
 expect "$item/*[local-name()='shortVersionString']" "$version"
-expect "//*[local-name()='bundleIdentifier'] | //@*[local-name()='bundleIdentifier']" "$account"
+expect "//*[local-name()='bundleIdentifier'] | //@*[local-name()='bundleIdentifier']" "$bundle_id"
 expect "$item/enclosure/@url" "$prefix$name.zip"
 expect "$item/enclosure/@length" "$(stat -f %z "$zip")"
 expect "count($item/*[local-name()='releaseNotesLink'])" 0

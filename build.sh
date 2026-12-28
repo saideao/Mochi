@@ -2,6 +2,7 @@
 # Build and verify a local bundle. Installation is a separate, explicit step.
 set -eu
 root=$(cd "$(dirname "$0")" && pwd -P)
+bundle_id=io.github.saideao.Mochi
 app=${1:-"$root/build/Mochi.app"}
 if [ "$#" -gt 1 ] || [ "${app%.app}" = "$app" ]; then
     echo "Usage: ./build.sh [output.app]" >&2
@@ -24,7 +25,7 @@ if [ -L "$app" ]; then
     exit 1
 elif [ -e "$app" ]; then
     id=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Contents/Info.plist" 2>/dev/null || true)
-    if [ "$id" != io.github.pal-menubar ]; then
+    if [ "$id" != "$bundle_id" ]; then
         echo "Refusing to replace an unrelated bundle: $app" >&2
         exit 1
     fi
@@ -38,6 +39,10 @@ mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources"
 channel=${MOCHI_CHANNEL:-source}
 plist="$bundle/Contents/Info.plist"
 cp Info.plist "$plist"
+[ "$(plutil -extract CFBundleIdentifier raw "$plist")" = "$bundle_id" ] || {
+    echo "Unexpected bundle identifier in Info.plist" >&2
+    exit 1
+}
 plutil -insert MochiChannel -string "$channel" "$plist"
 set -- -O -swift-version 5 -module-name Mochi
 case "$channel" in
@@ -62,16 +67,14 @@ if [ "$channel" = release ]; then
 else
     xcrun swiftc "$@" -target "$(uname -m)-apple-macos13" -o "$exe" Sources/*.swift
 fi
-# Previously loaded hooks can still call the original executable name.
-ln -s mochi "$bundle/Contents/MacOS/Pal"
-test -x "$bundle/Contents/MacOS/Pal"
+test -x "$exe"
 cp LICENSE "$bundle/Contents/Resources/Mochi-LICENSE.txt"
 cp Resources/*.icns Resources/*.png "$bundle/Contents/Resources/"
 chmod 644 "$plist" "$bundle/Contents/Resources/"*
 test -s "$bundle/Contents/Resources/mochi.icns"
 codesign --force --sign - "$bundle"
 codesign --verify --deep --strict --all-architectures "$bundle"
-codesign --verify --strict "$bundle/Contents/MacOS/Pal"
+codesign --verify --strict "$exe"
 
 # Keep the last good build in place until the new one is ready.
 if [ -d "$app" ]; then

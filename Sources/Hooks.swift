@@ -126,7 +126,7 @@ final class HookSignal {
 struct HookStore {
     let folder: String
 
-    init(home: String) { folder = home + "/Library/Application Support/Pal/events" }
+    init(home: String) { folder = home + "/Library/Application Support/Mochi/events" }
 
     private func path(_ agent: Agent, _ session: String) -> String { "\(folder)/\(agent.rawValue)-\(session)" }
 
@@ -259,14 +259,13 @@ struct HookInstaller {
         case patch          // a script, and lines in a YAML list that load it
     }
 
-    /// Keep the existing storage keys and markers across the Pal → mochi rename.
-    /// Changing them would register a second plugin in an existing installation.
+    /// Hook markers and filenames also identify AgentShelf installations during migration.
     struct Brand {
-        var name = "Pal"
-        var key = "pal"
+        var name = "Mochi"
+        var key = "mochi"
 
         func recognizes(_ path: String) -> Bool {
-            path.hasSuffix("/" + name) || (key == "pal" && path.hasSuffix("/mochi"))
+            path.hasSuffix("/" + (key == "mochi" ? key : name))
         }
     }
 
@@ -281,13 +280,7 @@ struct HookInstaller {
     init(agent: Agent, home: String, program: String, environment: [String: String] = [:], brand: Brand = Brand()) {
         self.agent = agent
         self.brand = brand
-        // A launch through either old symlink should still install new hooks using mochi.
-        if brand.key == "pal", brand.recognizes(program), FileManager.default.fileExists(atPath: program) {
-            let target = URL(fileURLWithPath: program).resolvingSymlinksInPath()
-            self.program = target.lastPathComponent == "mochi" ? target.path : program
-        } else {
-            self.program = program
-        }
+        self.program = program
         self.home = home
         let config = environment["XDG_CONFIG_HOME"] ?? home + "/.config"
         func at(_ folder: String, _ file: String, _ form: Form, _ traces: [String] = []) -> (String, Form, [String]) {
@@ -333,11 +326,9 @@ struct HookInstaller {
         return "[ ! -x \(quoted) ] || \(quoted) --hook \(agent.rawValue)"
     }
 
-    /// Leave trusted command text alone if the old executable still points here.
+    /// Preserve trusted commands when two paths resolve to the same executable.
     private func callsThisCopy(_ path: String) -> Bool {
         if path == program { return true }
-        // Compare the actual targets: old commands can use either a symlink
-        // or the former lower-case spelling on a case-insensitive volume.
         var old = stat(), current = stat()
         return !program.isEmpty && stat(path, &old) == 0 && stat(program, &current) == 0 &&
             old.st_dev == current.st_dev && old.st_ino == current.st_ino
@@ -395,19 +386,17 @@ struct HookInstaller {
         return installed
     }
 
-    /// Show the actual command Codex will present, including a verified Pal alias.
+    /// Show the actual commands Codex will present for this installation.
     /// Configuration and delivery are observable here. Trust belongs to Codex.
     struct CodexReview {
         let events: [String]
         let commands: [String]
-        let usesPal: Bool
     }
 
     var codexReview: CodexReview? {
         guard agent == .codex, let installed = currentCommands() else { return nil }
         let paths = Set(installed.map(\.program))
-        return CodexReview(events: events, commands: paths.sorted().map(command),
-                           usesPal: paths.contains { $0.contains("/Pal.app/") })
+        return CodexReview(events: events, commands: paths.sorted().map(command))
     }
 
     private func read(_ path: String) -> String? { FileManager.default.contents(atPath: path).map { String(decoding: $0, as: UTF8.self) } }
@@ -579,7 +568,7 @@ struct HookInstaller {
             found = true
             if kept.isEmpty { hooks.remove(at: i) } else { hooks[i].value = JSONText.array(kept, indent: "    ") }
         }
-        // Antigravity lets users choose their own group names. A "pal" key by
+        // Antigravity lets users choose their own group names. A "mochi" key by
         // itself is not proof that we own any of the handlers in it.
         if form == .named, at != nil, !found { return nil }
         if adding {
@@ -622,9 +611,8 @@ struct HookInstaller {
 // MARK: Kimi Code
 
 extension HookInstaller {
-    private var tomlLabel: String { brand.key == "pal" ? "mochi" : brand.name }
-    private var tomlStart: String { "# \(tomlLabel): begin Kimi hooks" }
-    private var tomlEnd: String { "# \(tomlLabel): end Kimi hooks" }
+    private var tomlStart: String { "# \(brand.name): begin Kimi hooks" }
+    private var tomlEnd: String { "# \(brand.name): end Kimi hooks" }
 
     private func tomlBlock(_ path: String) -> String {
         let cmd = JSONText.quote(command(path))
@@ -760,32 +748,7 @@ extension HookInstaller {
     private func isGeneratedScript(_ text: String) -> Bool {
         let contents = normalizeNewlines(text)
         guard let path = scriptProgram(contents) else { return false }
-        let current = source(path)
-        if contents == current { return true }
-
-        // Pal 0.8.1 reported questions as permission requests. Recreate each old
-        // template in full so even a one-line local customization blocks replacement.
-        guard brand.name == "Pal", brand.key == "pal" else { return false }
-        switch agent {
-        case .pi:
-            return contents == current.replacingOccurrences(of: #"waiting = tell("Question")"#,
-                                                            with: #"waiting = tell("PermissionRequest")"#)
-        case .opencode:
-            let separate = """
-                case "permission.asked":
-                  report(id, "PermissionRequest", cwd)
-                  break
-                case "question.asked":
-                  report(id, "Question", cwd)
-            """
-            let combined = """
-                case "permission.asked":
-                case "question.asked":
-                  report(id, "PermissionRequest", cwd)
-            """
-            return contents == current.replacingOccurrences(of: separate, with: combined)
-        default: return false
-        }
+        return contents == source(path)
     }
 
     /// Tells the app what a session is doing. Failures are ignored, so the agent isn't affected.

@@ -2,7 +2,7 @@
   <img src="Docs/mochi.png" width="100" alt="">
 </p>
 <h1 align="center">Mochi</h1>
-<p align="center">看一眼 Mac 菜单栏，就知道哪个编程助手在等你。</p>
+<p align="center">把多个 Agent 收进 Mac 菜单栏。状态一眼看清，窗口一点就到眼前。</p>
 <p align="center">
   <a href="https://github.com/saideao/Mochi/releases/latest"><strong>下载 Mac 版</strong></a> ·
   <a href="#功能">功能</a> ·
@@ -11,21 +11,18 @@
 </p>
 
 <p align="center">
-  <img src="Docs/preview.png" width="860" alt="Mac 菜单栏中的 Mochi 和多个编程助手的实时状态">
+  <img src="Docs/preview.png" width="860" alt="Mochi 菜单中，Codex 已完成，Claude 等你批准，Antigravity 和 Orca 正在运行。顶部菜单栏的笑脸为示例。">
 </p>
-
-## 安装
-
-1. 在 [GitHub Releases](https://github.com/saideao/Mochi/releases/latest) 下载 **Mochi-0.11.1.dmg**。支持 macOS 13 及以上，同一个安装包适用于 Apple 芯片（`arm64`）和 Intel 芯片（`x86_64`）的 Mac。ZIP 供应用内更新使用。
-2. 把 **Mochi** 拖进「应用程序」，推出磁盘映像，再从「应用程序」打开 Mochi。菜单栏会出现一张小脸。
-
-当前版本使用本地签名，尚未经过 Apple 公证。如果 macOS 提示无法验证开发者，请先核对下载来源。确认来自本仓库且信任这个安装包后，再到**系统设置 → 隐私与安全性**选择「仍要打开」。若系统提示含有恶意软件或应用已损坏，请停止安装。
-
-正在使用 Pal？[通过安装脚本升级](#从源码构建)可以保留原有 Hook 路径。
 
 ## 功能
 
-**一个会话等你批准，另两个还在跑？** 菜单栏会显示黄点 **1**、蓝点 **2**。Mochi 的表情跟着最需要你处理的会话变化。同一个应用里的多个会话会分开计数。菜单打开时状态也会更新，没有提示音，也不弹窗打断你。
+Codex 在跑测试，Claude 等你批准，刚才那个项目的窗口又被盖住了。打开 Mochi，直接选你要回去的窗口，省得在 Dock 里挨个找。
+
+- **切换应用**　点菜单里的一行，或按对应的数字键。想从菜单栏直接切换，在**设置**里勾选**在状态栏展开图标**。左键点图标切换，右键打开菜单。
+- **选择窗口**　同一个 Agent 开了好几个窗口？按住 <kbd>⌥</kbd> 点 Mochi，或选择**铺开全部窗口**，再点预览把那个窗口带到最前。也可以按 <kbd>1</kbd> 到 <kbd>9</kbd>，或用方向键加回车。按 <kbd>Esc</kbd> 取消，原有窗口的位置和大小都不变。
+- **查看状态**　黄点 **1**、蓝点 **2** 表示有一个会话等你批准，另外两个正在运行。同一应用的多个会话分别计数，菜单打开时也会更新。没有提示音或弹窗。
+
+在**设置 → 选择要收纳的应用**里，只留下你常用的 Agent。
 
 | 圆点 | 含义 |
 | --- | --- |
@@ -35,10 +32,16 @@
 | 绿色 | 刚完成。如果你正看着这个应用，绿点会保留约 10 秒。 |
 | 无 | 空闲或暂时读不到状态。 |
 
-- **切换应用**　点菜单里的一行，或按对应的数字键。在**设置 → 选择要收纳的应用**里增减应用。勾选**在状态栏展开图标**后，左键点图标直接切换，右键打开菜单。
-- **选择窗口**　按住 <kbd>⌥</kbd> 点 Mochi，或选择**铺开全部窗口**。点预览、按 <kbd>1</kbd> 到 <kbd>9</kbd>，或用方向键加回车切换。按 <kbd>Esc</kbd> 取消。原有窗口的位置和大小都不变。
-
 两项系统权限都可选。macOS 14 及以上允许**录屏**后，每次铺开时才会为每个窗口截一次图，画面只放在内存中。未授权时显示应用图标。允许**辅助功能**后，可以切到同一应用的具体窗口。无法可靠区分时只切到应用，不能指定标签页。
+
+## 安装
+
+如果你在用 Mochi 0.11.0 或 0.11.1，请[先关闭 Hook 再安装](Docs/0.11.2.md)。
+
+1. 在 [GitHub Releases](https://github.com/saideao/Mochi/releases/latest) 下载 **Mochi-0.11.2.dmg**。支持 macOS 13 及以上，同一个安装包适用于 Apple 芯片（`arm64`）和 Intel 芯片（`x86_64`）的 Mac。ZIP 供应用内更新使用。
+2. 把 **Mochi.app** 拖进「应用程序」，推出磁盘映像，再从「应用程序」打开 Mochi。菜单栏会出现一张小脸。
+
+当前版本使用本地签名，尚未经过 Apple 公证。如果 macOS 提示无法验证开发者，请先核对下载来源。确认来自本仓库且信任这个安装包后，再到**系统设置 → 隐私与安全性**选择「仍要打开」。若系统提示含有恶意软件或应用已损坏，请停止安装。
 
 ## 支持的编程助手
 
@@ -61,7 +64,7 @@
 <details>
 <summary>查看 Hook 配置文件、备份和重启步骤</summary>
 
-修改已有配置前，Mochi 会保留首次备份 `.pal-backup` 和上次修改前的 `.pal-latest-backup`。如果你改过配置目录，实际路径可能与下表不同。
+修改已有配置前，Mochi 会保留首次备份 `.mochi-backup` 和上次修改前的 `.mochi-latest-backup`。如果你改过配置目录，实际路径可能与下表不同。
 
 | 编程助手 | 默认文件 | 接下来 |
 | --- | --- | --- |
@@ -69,25 +72,25 @@
 | Codex | `~/.codex/hooks.json` | [审核 Hook](https://developers.openai.com/codex/hooks/#review-and-trust-hooks) |
 | Antigravity | `~/.gemini/config/hooks.json` | 重新打开 |
 | DeepSeek Harness | `~/.dsh/cordis.patch.yml` | 重新打开 |
-| OpenCode | `~/.config/opencode/plugins/pal.js` | 重新打开 |
-| Pi | `~/.pi/agent/extensions/pal.js` | 重新打开 |
+| OpenCode | `~/.config/opencode/plugins/mochi.js` | 重新打开 |
+| Pi | `~/.pi/agent/extensions/mochi.js` | 重新打开 |
 | WorkBuddy | `~/.workbuddy/settings.json` | 完全退出再打开 |
 | Muse Code | `~/.config/muse/settings.json` | 重新打开 |
 | CodeBuddy CLI | `~/.codebuddy/settings.json` | 新开会话 |
 | Qwen Code | `~/.qwen/settings.json` | 新开会话或重新加载 Hook |
 | Kimi Code | `~/.kimi-code/config.toml` | 新开会话 |
 
-遇到无法确认归属的同名插件或不支持的 Kimi 多行配置，Mochi 会保留原文件。DeepSeek 还会用到 `~/Library/Application Support/Pal/deepseek.mjs`。
+遇到无法确认归属的同名插件或不支持的 Kimi 多行配置，Mochi 会保留原文件。DeepSeek 还会用到 `~/Library/Application Support/Mochi/deepseek.mjs`。
 
 </details>
 
 ## 本地数据与排查
 
-Mochi 读取本机的进程信息和会话日志。Hook 在 `~/Library/Application Support/Pal/events` 记录状态、时间、会话编号、进程号、工作目录和所在应用。Mochi 不上传对话或窗口预览。检查更新时会访问 GitHub。
+Mochi 读取本机的进程信息和会话日志。Hook 在 `~/Library/Application Support/Mochi/events` 记录状态、时间、会话编号、进程号、工作目录和所在应用。Mochi 不上传对话或窗口预览。检查更新时会访问 GitHub。
 
 工具调用连续 90 秒没有动静，可能会被标成「可能在等你」。有些助手在命令执行完之前仍会显示「等你批准」。终端标题能唯一匹配项目时才显示该项目的状态。只在云端运行的任务不会显示。
 
-**设置 → 复制诊断信息**会列出已识别的应用、Hook 配置和最近回调，不包含文件夹名或对话内容。卸载前先关闭 Hook，再退出 Mochi，移除应用和旧版兼容链接。
+**设置 → 复制诊断信息**会列出已识别的应用、Hook 配置和最近回调，不包含文件夹名或对话内容。卸载前先关闭 Hook，再退出 Mochi，移除 `Mochi.app`。
 
 ## 更新
 
@@ -106,7 +109,7 @@ MOCHI_CHANNEL=offline ./install.sh  # 不含 Sparkle 和更新检查
 
 默认构建首次需要联网下载 [Sparkle 2.11.1](https://github.com/sparkle-project/Sparkle)，并核对预设的 SHA-256 校验值。离线构建会跳过这一步。
 
-**从 Pal 升级？** 使用 `./install.sh` 可以沿用偏好设置和已有 Hook 路径。脚本把旧应用备份到 `~/Library/Application Support/mochi/Backups/`，并保留隐藏的 `~/Applications/Pal.app` 兼容链接。只需保留一份正在使用的 Mochi。
+`./install.sh` 在替换现有应用前，会把它备份到 `~/Library/Application Support/Mochi/Backups`。
 
 运行 `./test.sh` 执行测试。只想构建时，运行 `./build.sh` 即可生成 `build/Mochi.app`，不会安装。打包流程见[发布指南](Docs/Releasing.md)。
 

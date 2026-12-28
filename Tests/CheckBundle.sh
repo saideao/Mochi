@@ -7,8 +7,10 @@ plist="$bundle/Contents/Info.plist"
 bin="$bundle/Contents/MacOS"
 value() { plutil -extract "$1" raw "$plist"; }
 codesign --verify --strict --deep --all-architectures "$bundle"
-[ "$(value CFBundleIdentifier)" = io.github.pal-menubar ]
-[ "$bin/Pal" -ef "$bin/mochi" ]
+[ "$(value CFBundleIdentifier)" = io.github.saideao.Mochi ]
+[ "$(value CFBundleExecutable)" = mochi ]
+[ -x "$bin/mochi" ]
+[ ! -L "$bin/mochi" ]
 [ -s "$bundle/Contents/Resources/mochiMenuAsking@2x.png" ]
 [ -s "$bundle/Contents/Resources/Mochi-LICENSE.txt" ]
 case "$(value MochiChannel)" in

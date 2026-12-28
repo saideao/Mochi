@@ -1,7 +1,6 @@
 import Foundation
 
-/// Upgrade AgentShelf (through 0.5) to mochi. Pal already uses the same storage
-/// keys and hook markers as mochi, so its trusted commands need no mass migration.
+/// Upgrade AgentShelf (through 0.5) settings and managed hooks to Mochi.
 enum OldName {
     static func move(environment: [String: String]) {
         if let old = UserDefaults(suiteName: "io.github.agentshelf") {

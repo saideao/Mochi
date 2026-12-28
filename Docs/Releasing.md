@@ -6,18 +6,20 @@ Mochi uses [Sparkle 2](https://sparkle-project.org/documentation/) and GitHub Re
 
 The installed app checks the latest stable release once a day unless the user disables automatic checking. It shows a single menu item when an update is available. Selecting it opens Sparkle's release notes and installation controls. There is no unattended install. Source builds give the user a choice to review the official build or get the source instead. The offline build contains no updater.
 
-Sparkle checks a signed feed bound to Mochi's bundle ID and verifies the ZIP before extraction. The DMG is only for first-time installation. Sparkle signatures authenticate updates to an existing copy of the app. macOS still handles Gatekeeper, Accessibility and Screen Recording separately. This build uses local code signing without Apple notarization.
+Sparkle checks a signed feed bound to Mochi's bundle ID and verifies the ZIP before extraction. Use the DMG for a first install or a manual update. macOS handles Gatekeeper, Accessibility and Screen Recording separately. This build uses local code signing without Apple notarization.
 
 ## Release identity
 
-The existing release uses the macOS Keychain account `io.github.pal-menubar`. **Keep this key and back it up securely.** Never publish private keys, tokens or Keychain exports. Only the public key belongs in `Info.plist`. Losing the private key can require a manual reinstall for existing users.
+Mochi 0.11.2 (build 23) uses the bundle ID `io.github.saideao.Mochi`. People using 0.11.0 or 0.11.1 need to [install this release manually once](0.11.2.md). Keep the bundle ID, public key and release URL stable for subsequent updates.
 
-`./release.sh` checks the existing public key before building. It does not create a replacement key. The original maintainer should keep the same bundle ID, executable, public key and release URL across versions. An existing install may use the legacy Pal command for hooks.
+`./release.sh` defaults to the macOS Keychain account `io.github.saideao.Mochi`. If the signing key is already stored under another account, select it with `MOCHI_SPARKLE_ACCOUNT`. This changes only the Keychain lookup. The script checks the public key against `SUPublicEDKey` in `Info.plist` before building.
+
+**Back up the signing key securely.** Never publish a private key, token or Keychain export. Losing the private key can require another manual install.
 
 <details>
 <summary>First setup for an independent fork</summary>
 
-Use your own bundle ID, distribution channel and key account. Review the legacy install and hook migration paths before installing a fork alongside Mochi. Set `MochiRepository` to the public GitHub owner and repository name. Update the account in `release.sh` to match your new bundle ID. In a fresh temporary directory, use Sparkle's tools from the pinned release.
+Choose a separate bundle ID, release repository and Keychain account. Set `MochiRepository` to your GitHub owner and repository name. Update the bundle ID in `Info.plist` and the build, install and release scripts. Use Sparkle's tools from the pinned release in a fresh temporary directory.
 
 ```sh
 tools=$(./sparkle.sh "$(mktemp -d)/sparkle")
@@ -31,12 +33,18 @@ Put the public `SUPublicEDKey` from the output in your fork's `Info.plist`. The 
 ## Prepare a release locally
 
 1. In `Info.plist`, increase the human-facing version (`CFBundleShortVersionString`) and the integer build number (`CFBundleVersion`). Sparkle compares the build number. Never reuse it.
-2. Write release notes in Markdown, for example `Docs/0.11.0.md`. Update the download filename in both READMEs.
+2. Write release notes in Markdown, for example `Docs/0.11.2.md`. Update the download filename in both READMEs.
 3. Run the following in the project directory with Apple's Command Line Tools installed.
 
 ```sh
 version=$(plutil -extract CFBundleShortVersionString raw Info.plist)
 ./test.sh && ./release.sh "Docs/$version.md"
+```
+
+To sign with another existing Keychain account, set `MOCHI_SPARKLE_ACCOUNT` on the release command.
+
+```sh
+MOCHI_SPARKLE_ACCOUNT="YOUR_EXISTING_ACCOUNT" ./release.sh "Docs/$version.md"
 ```
 
 The release script builds a universal app for Apple silicon and Intel. It checks the ZIP and feed signatures, feed metadata, download URL and DMG integrity. It refuses to overwrite an existing output directory. Keep prior builds separately if you need to rebuild a draft.
@@ -47,16 +55,18 @@ Push the reviewed commit and a tag named `v<version>` to the intended repository
 
 | File | Used for |
 | --- | --- |
-| `Mochi-<version>.dmg` | First installation |
+| `Mochi-<version>.dmg` | First installation or manual update |
 | `Mochi-<version>.zip` | Verified in-app update |
 | `appcast.xml` | Signed version information, release notes and ZIP signature |
 
 Publish as the latest stable release. The installed app uses the [latest feed](https://github.com/saideao/Mochi/releases/latest/download/appcast.xml). Each feed points to a version-specific ZIP. An older release or a prerelease won't automatically replace the latest stable feed.
 
-After publishing, download all three assets from GitHub and compare their SHA-256 digests with the local files. Check the previous build on a test Mac. Confirm a single reminder appears, then install, relaunch and verify the new version in **Settings → Copy Diagnostics**. A build predating Sparkle needs one manual upgrade.
+After publishing, download all three assets from GitHub and compare their SHA-256 digests with the local files. For 0.11.2, test the manual installation and hook setup on a test Mac. For later releases, check the previous build with the same bundle ID. Confirm a single reminder appears, then install, relaunch and verify the new version in **Settings → Copy Diagnostics**.
 
 ## 中文速查
 
-日常发版只需提高 `Info.plist` 的版本号和构建号，写好更新说明，再执行上面的测试和打包命令。第一次运行时会下载并校验固定版本的 Sparkle。签名使用本机钥匙串中已有的专用密钥。请妥善备份私钥，切勿上传。
+Mochi 0.11.2（构建号 23）的应用标识和默认钥匙串账户均为 `io.github.saideao.Mochi`。如果签名密钥已保存在另一账户下，用 `MOCHI_SPARKLE_ACCOUNT` 指定该账户即可，应用标识保持不变。请妥善备份私钥，切勿上传。
 
-在 GitHub 选择对应的 `v版本号` 标签，先创建草稿，将打包目录中的 DMG、ZIP 和 `appcast.xml` 原样上传，核对后发布为最新正式版。改动任何文件都应重新打包和签名。发布后比对线上文件校验值，再用上一版检查更新、安装和重启。整个流程在本机完成，不使用 GitHub Actions。
+日常发版时，递增 `Info.plist` 的版本号和构建号，写好更新说明，再执行上面的测试和打包命令。在 GitHub 为对应的 `v版本号` 标签创建发布草稿，原样上传 DMG、ZIP 和 `appcast.xml`，核对后发布为最新正式版。
+
+发布后比对线上文件校验值。0.11.2 需验证手动安装和重新开启 Hook 的流程。后续版本用相同应用标识的上一版验证更新、安装和重启。

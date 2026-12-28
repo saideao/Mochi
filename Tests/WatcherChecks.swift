@@ -2,7 +2,7 @@ import Foundation
 
 func checkWatcher() throws {
     let fm = FileManager.default
-    let dir = fm.temporaryDirectory.appendingPathComponent("pal-writes-\(UUID().uuidString)")
+    let dir = fm.temporaryDirectory.appendingPathComponent("mochi-writes-\(UUID().uuidString)")
     try fm.createDirectory(at: dir, withIntermediateDirectories: true)
     defer { try? fm.removeItem(at: dir) }
     let path = dir.appendingPathComponent("new.jsonl")

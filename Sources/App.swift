@@ -414,7 +414,7 @@ final class Shelf: NSObject, NSApplicationDelegate {
         let text = NSMutableAttributedString()
         for (status, count) in Status.badges(rows.flatMap(\.states)) {
             guard let color = status.color else { continue }
-            text.append(NSAttributedString(string: status == .maybeWaiting ? "  ○ " : "  ● ", attributes: [.foregroundColor: color, .font: NSFont.systemFont(ofSize: 10)]))
+            text.append(NSAttributedString(string: status == .maybeWaiting ? " ○" : " ●", attributes: [.foregroundColor: color, .font: NSFont.systemFont(ofSize: 9)]))
             text.append(NSAttributedString(string: "\(count)", attributes: [.font: NSFont.menuBarFont(ofSize: 0)]))
         }
         button.attributedTitle = text
@@ -440,7 +440,7 @@ final class Shelf: NSObject, NSApplicationDelegate {
             if status.color != nil {
                 let d = size * 0.42
                 let dot = NSRect(x: size - d, y: 0, width: d, height: d)
-                (size > 22 ? NSColor(white: 0.16, alpha: 1) : .white).setFill()
+                (size == MenuStyle.iconSize ? NSColor.windowBackgroundColor : .white).setFill()
                 NSBezierPath(ovalIn: dot).fill()
                 status.drawDot(in: dot.insetBy(dx: 1, dy: 1))
             }
@@ -564,8 +564,8 @@ final class Shelf: NSObject, NSApplicationDelegate {
     }
 
     private func write(_ row: Row, to entry: NSMenuItem) {
-        entry.title = row.title
-        entry.image = icon(row, size: 27)
+        entry.image = icon(row, size: MenuStyle.iconSize)
+        entry.attributedTitle = MenuStyle.title(for: row)
         entry.representedObject = row
     }
 

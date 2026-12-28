@@ -86,9 +86,6 @@ enum CodexHookGuide {
         label(path, secondary: true)
         let command = label(review.commands.joined(separator: "\n"), font: mono)
         command.isSelectable = true
-        if review.usesPal {
-            label(L("已确认 Pal.app 指向当前的 Mochi。", "Verified that Pal.app points to this copy of Mochi."), secondary: true)
-        }
         if let row = stack.arrangedSubviews.last { stack.setCustomSpacing(12, after: row) }
         if let last {
             let time = DateFormatter.localizedString(from: last, dateStyle: .short, timeStyle: .medium)
