@@ -1,0 +1,117 @@
+<p align="center">
+  <img src="Docs/mochi.png" width="100" alt="">
+</p>
+<h1 align="center">Mochi</h1>
+<p align="center">See which coding agents need you, right from the Mac menu bar.</p>
+<p align="center">
+  <a href="https://github.com/saideao/Mochi/releases/latest"><strong>Download for Mac</strong></a> ·
+  <a href="#features">Features</a> ·
+  <a href="#build-from-source">Build from source</a> ·
+  <a href="README.zh-CN.md"><strong>简体中文</strong></a>
+</p>
+
+<p align="center">
+  <img src="Docs/preview.png" width="860" alt="Example of Mochi in the Mac menu bar with live status for several coding agents">
+</p>
+
+## Install
+
+1. Download **Mochi-0.11.0.dmg** from [GitHub Releases](https://github.com/saideao/Mochi/releases/latest). This universal build runs on macOS 13 or later on Apple silicon (`arm64`) and Intel (`x86_64`). The ZIP is for the in-app updater.
+2. Drag **Mochi** to **Applications**, eject the disk image, then open Mochi from Applications. Look for its face in the menu bar.
+
+Mochi is signed locally and hasn't been notarized by Apple. If macOS can't verify the developer, check that the DMG came from this repository. Use **System Settings → Privacy & Security → Open Anyway** only if you trust the download. Stop if macOS reports malware or a damaged app.
+
+Already using Pal? [Upgrade with the install script](#build-from-source) to preserve hook paths.
+
+## Features
+
+**One approval pending, two sessions still running?** Mochi shows a yellow **1** and a blue **2**. Its face follows the most urgent session. Counts include separate sessions in the same app. The menu updates in place, without sounds or pop-ups.
+
+| Indicator | What it means |
+| --- | --- |
+| Yellow | An agent needs approval. Review the action in the agent itself. |
+| Orange | A solid dot means a question. A ring means the agent may be waiting. |
+| Blue | Work is in progress. |
+| Green | A turn finished. If you're already looking at the app, green stays for about 10 seconds. |
+| No dot | Idle or no status available. |
+
+- **Switch apps** by clicking a row or pressing its number. Use **Settings → Choose Apps** to pick what appears. For one-click switching, enable **Show Icons in Menu Bar** and right-click for the menu.
+- **Pick a window** with <kbd>⌥</kbd> + click, or choose **Show All Windows**. Click a preview, press <kbd>1</kbd>–<kbd>9</kbd>, or use the arrows and <kbd>Return</kbd>. Press <kbd>Esc</kbd> to cancel. Windows keep their original size and position.
+
+Both permissions are optional. **Screen Recording** on macOS 14 or later enables one in-memory snapshot per window when you open the overview. Otherwise you see app icons. **Accessibility** lets Mochi raise a specific window. If it can't identify one reliably, it brings the app forward. It can't select individual tabs.
+
+## Agent support
+
+Start with the apps you already have open. For faster, more reliable status, enable individual hooks in **Settings → More Accurate Status**. Mochi never approves actions for you.
+
+| Agent | Without hooks | With hooks |
+| --- | --- | --- |
+| Claude Code, Codex | Progress, completion and questions from local sessions. Approvals are inferred. | Direct approval events |
+| Antigravity | Local sessions. Command approvals are inferred, typically after 14 seconds. | Faster activity updates |
+| DeepSeek Harness | Estimates completion after 30 seconds without writes | Progress, approval and completion |
+| OpenCode, Pi, WorkBuddy, Muse Code | App is open | Progress, approval and completion. Pi prompts appear as questions. |
+| CodeBuddy CLI, Qwen Code, Kimi Code | Recognized terminal processes | Progress, approval and completion |
+| Orca | Process and session information when available | Events from the underlying agents |
+| Other apps, including Meta Muse | App is open | — |
+
+**Codex** needs a separate review. Open **Codex Hook Guide…** under **More Accurate Status**. Compare each command with Codex **Settings → Hooks** or type `/hooks` in the CLI. Review `UserPromptSubmit`, `PermissionRequest` and `Stop`. Send a message in a new session and reopen the guide to check the last callback. A checkmark in Mochi confirms local configuration only.
+
+**Orca Native Status** is off by default, even when you enable all hooks. Turn it on separately to read tab and background task status from Orca's local database while Orca is running and selected. This depends on Orca's database format.
+
+<details>
+<summary>Hook files, backups and restart steps</summary>
+
+Mochi backs up existing settings before editing. It keeps the original `.pal-backup` and the most recent `.pal-latest-backup`. Custom configuration directories can change these default paths.
+
+| Agent | Default file | Next step |
+| --- | --- | --- |
+| Claude Code | `~/.claude/settings.json` | — |
+| Codex | `~/.codex/hooks.json` | [Review the hooks](https://developers.openai.com/codex/hooks/#review-and-trust-hooks) |
+| Antigravity | `~/.gemini/config/hooks.json` | Reopen |
+| DeepSeek Harness | `~/.dsh/cordis.patch.yml` | Reopen |
+| OpenCode | `~/.config/opencode/plugins/pal.js` | Reopen |
+| Pi | `~/.pi/agent/extensions/pal.js` | Reopen |
+| WorkBuddy | `~/.workbuddy/settings.json` | Quit fully and reopen |
+| Muse Code | `~/.config/muse/settings.json` | Reopen |
+| CodeBuddy CLI | `~/.codebuddy/settings.json` | Start a new session |
+| Qwen Code | `~/.qwen/settings.json` | Start a new session or reload hooks |
+| Kimi Code | `~/.kimi-code/config.toml` | Start a new session |
+
+Mochi leaves unrecognized custom plugins and unsupported multiline Kimi settings alone. DeepSeek also uses `~/Library/Application Support/Pal/deepseek.mjs`.
+
+</details>
+
+## Local data and diagnostics
+
+Mochi reads local process information and session logs. Hooks write status, timestamps, session and process IDs, working directory and host app to `~/Library/Application Support/Pal/events`. Mochi never uploads conversations or window previews. Update checks contact GitHub.
+
+A quiet tool call can look like a prompt after 90 seconds. Some agents keep showing an approval until the command finishes. A terminal window gets a project-specific label only when its title uniquely identifies the project. Cloud-only tasks are outside Mochi's view.
+
+**Settings → Copy Diagnostics** lists detected apps, hook configuration and recent callbacks without folder names or conversation text. To uninstall, turn off hooks first, quit Mochi, then remove the app and any legacy compatibility link.
+
+## Updates
+
+The DMG and default source builds check GitHub daily when installed in `/Applications` or `~/Applications`. The menu shows a notice only when an update is available. Disable automatic checks in **Settings**, or choose **Settings → Check for Updates…** at any time.
+
+Installation requires confirmation. Source builds first ask you to choose **Review Official Update** or **View Source**. Installing the release replaces your compiled app and leaves your source files intact. macOS may ask you to grant permissions again after an update.
+
+## Build from source
+
+Use Swift 6 or newer. Install Apple’s Command Line Tools with `xcode-select --install` if needed. From the repository root, run one of these commands. Open `~/Applications/Mochi.app` afterwards.
+
+```sh
+./install.sh                        # With update checks
+MOCHI_CHANNEL=offline ./install.sh  # Without Sparkle or update checks
+```
+
+The default build downloads [Sparkle 2.11.1](https://github.com/sparkle-project/Sparkle) on first use and verifies its pinned SHA-256 checksum. The offline build skips that download.
+
+**Upgrading from Pal?** Use `./install.sh` to preserve preferences and existing hook paths. It backs up the app under `~/Library/Application Support/mochi/Backups/` and leaves a hidden `~/Applications/Pal.app` compatibility link. Keep one active installation.
+
+Run `./test.sh` for tests or `./build.sh` to build `build/Mochi.app` without installing it. See [Releasing](Docs/Releasing.md) for packaging instructions.
+
+## Credits
+
+[Open Vibe Island](https://github.com/Octane0411/open-vibe-island/blob/da67b31037fe33b95bd4d8658783d6a3f4bc9b1c/docs/architecture.md) inspired the hook notifications. [Muster](https://github.com/josefchen/muster) (MIT) informed the session log readers.
+
+[MIT License](LICENSE)
