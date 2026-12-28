@@ -27,15 +27,6 @@ extension Status {
         }
     }
 
-    // Yellow needs more contrast on the light menu background.
-    var detailColor: NSColor {
-        guard self == .needsApproval else { return color ?? .secondaryLabelColor }
-        return NSColor(name: nil) { appearance in
-            appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-                ? .systemYellow : NSColor(srgbRed: 0.49, green: 0.36, blue: 0, alpha: 1)
-        }
-    }
-
     /// A guess is a ring, a fact is a dot.
     func drawDot(in rect: NSRect) {
         guard let color else { return }
@@ -95,7 +86,7 @@ enum KnownApps {
     }
 }
 
-final class Shelf: NSObject, NSApplicationDelegate, NSMenuDelegate {
+final class Shelf: NSObject, NSApplicationDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let queue = DispatchQueue(label: "scan", qos: .userInitiated)
     private let reader = SessionReader(home: NSHomeDirectory(), environment: ProcessInfo.processInfo.environment)
@@ -123,6 +114,7 @@ final class Shelf: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var scanning = false
     private var waiting = false
     private lazy var orca = OrcaMonitor { [weak self] in self?.rebuild() }
+    private var panel: MenuPanel?
     private var openMenu: NSMenu?
     private var menuRows: [Row] = []
     private var board = Board(sessions: [], processes: [])
@@ -376,7 +368,9 @@ final class Shelf: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         self.rows = rows
         draw()
-        if let openMenu { showRows(in: openMenu) }
+        if let openMenu, showRows(in: openMenu) {
+            DispatchQueue.main.async { [weak self] in self?.panel?.refresh() }
+        }
     }
 
     private func row(_ app: NSRunningApplication, _ agent: Agent, _ pid: Int32, folder: String, _ sessions: [Session]) -> Row {
@@ -420,7 +414,7 @@ final class Shelf: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let text = NSMutableAttributedString()
         for (status, count) in Status.badges(rows.flatMap(\.states)) {
             guard let color = status.color else { continue }
-            text.append(NSAttributedString(string: status == .maybeWaiting ? " ○" : " ●", attributes: [.foregroundColor: color, .font: NSFont.systemFont(ofSize: 9)]))
+            text.append(NSAttributedString(string: status == .maybeWaiting ? "  ○ " : "  ● ", attributes: [.foregroundColor: color, .font: NSFont.systemFont(ofSize: 10)]))
             text.append(NSAttributedString(string: "\(count)", attributes: [.font: NSFont.menuBarFont(ofSize: 0)]))
         }
         button.attributedTitle = text
@@ -446,7 +440,7 @@ final class Shelf: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if status.color != nil {
                 let d = size * 0.42
                 let dot = NSRect(x: size - d, y: 0, width: d, height: d)
-                NSColor.white.setFill()
+                (size > 22 ? NSColor(white: 0.16, alpha: 1) : .white).setFill()
                 NSBezierPath(ovalIn: dot).fill()
                 status.drawDot(in: dot.insetBy(dx: 1, dy: 1))
             }
@@ -456,6 +450,7 @@ final class Shelf: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @MainActor @objc private func clicked() {
         guard let button = item.button else { return }
+        if let panel { panel.dismiss(); return }
         let event = NSApp.currentEvent
         let plain = event?.type == .leftMouseUp && event?.modifierFlags.contains(.control) != true
         if expanded, plain, let event, !event.modifierFlags.contains(.option), let image = button.image {
@@ -465,16 +460,14 @@ final class Shelf: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         if plain, event?.modifierFlags.contains(.option) == true || (clickForOverview && !expanded) { return showOverview() }
         let menu = makeMenu()
-        menu.delegate = self
         openMenu = menu
-        item.menu = menu
-        button.performClick(nil)
-    }
-
-    func menuDidClose(_ menu: NSMenu) {
-        openMenu = nil
-        // Without a menu, the next click reaches clicked() again.
-        DispatchQueue.main.async { self.item.menu = nil }
+        let panel = MenuPanel(menu: menu, anchor: button) { [weak self] in
+            self?.openMenu = nil
+            self?.panel = nil
+            self?.menuRows.removeAll()
+        }
+        self.panel = panel
+        panel.present()
     }
 
     /// Opening an app that is running does what its Dock icon does. It needs no permission.
@@ -546,7 +539,6 @@ final class Shelf: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let entry = NSMenuItem(title: row.title, action: #selector(open(_:)), keyEquivalent: i < 9 ? "\(i + 1)" : "")
             entry.keyEquivalentModifierMask = []
             entry.target = self
-            entry.representedObject = row.app
             write(row, to: entry)
             items.append(entry)
         }
@@ -558,23 +550,23 @@ final class Shelf: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     /// Keeps an open menu current. Rows stay where they are, so that none moves away from under the pointer.
-    private func showRows(in menu: NSMenu) {
-        guard rows.map(\.pid).sorted() == menuRows.map(\.pid).sorted() else { return fillRows(menu) }
+    private func showRows(in menu: NSMenu) -> Bool {
+        var changed = false
+        guard rows.map(\.pid).sorted() == menuRows.map(\.pid).sorted() else { fillRows(menu); return true }
         let entries = menu.items.filter { $0.tag == Self.rowTag }
         for (i, old) in menuRows.enumerated() {
             guard let new = rows.first(where: { $0.pid == old.pid }), new.detail != old.detail || new.title != old.title || new.status != old.status else { continue }
             menuRows[i] = new
             write(new, to: entries[i])
+            changed = true
         }
+        return changed
     }
 
     private func write(_ row: Row, to entry: NSMenuItem) {
-        entry.image = icon(row, size: 22)
-        let text = NSMutableAttributedString(string: row.title, attributes: [.font: NSFont.menuFont(ofSize: 0)])
-        text.append(NSAttributedString(string: "   " + row.detail, attributes: [
-            .font: NSFont.menuFont(ofSize: 11), .foregroundColor: row.status.detailColor,
-        ]))
-        entry.attributedTitle = text
+        entry.title = row.title
+        entry.image = icon(row, size: 27)
+        entry.representedObject = row
     }
 
     @MainActor private func makeSettings() -> NSMenu {
@@ -637,7 +629,7 @@ final class Shelf: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func open(_ sender: NSMenuItem) {
-        if let app = sender.representedObject as? NSRunningApplication { bringForward(app) }
+        if let row = sender.representedObject as? Row { bringForward(row.app) }
     }
 
     @objc private func toggleApp(_ sender: NSMenuItem) {

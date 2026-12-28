@@ -16,7 +16,7 @@
 
 ## Install
 
-1. Download **Mochi-0.11.0.dmg** from [GitHub Releases](https://github.com/saideao/Mochi/releases/latest). This universal build runs on macOS 13 or later on Apple silicon (`arm64`) and Intel (`x86_64`). The ZIP is for the in-app updater.
+1. Download **Mochi-0.11.1.dmg** from [GitHub Releases](https://github.com/saideao/Mochi/releases/latest). This universal build runs on macOS 13 or later on Apple silicon (`arm64`) and Intel (`x86_64`). The ZIP is for the in-app updater.
 2. Drag **Mochi** to **Applications**, eject the disk image, then open Mochi from Applications. Look for its face in the menu bar.
 
 Mochi is signed locally and hasn't been notarized by Apple. If macOS can't verify the developer, check that the DMG came from this repository. Use **System Settings → Privacy & Security → Open Anyway** only if you trust the download. Stop if macOS reports malware or a damaged app.

@@ -16,7 +16,7 @@
 
 ## 安装
 
-1. 在 [GitHub Releases](https://github.com/saideao/Mochi/releases/latest) 下载 **Mochi-0.11.0.dmg**。支持 macOS 13 及以上，同一个安装包适用于 Apple 芯片（`arm64`）和 Intel 芯片（`x86_64`）的 Mac。ZIP 供应用内更新使用。
+1. 在 [GitHub Releases](https://github.com/saideao/Mochi/releases/latest) 下载 **Mochi-0.11.1.dmg**。支持 macOS 13 及以上，同一个安装包适用于 Apple 芯片（`arm64`）和 Intel 芯片（`x86_64`）的 Mac。ZIP 供应用内更新使用。
 2. 把 **Mochi** 拖进「应用程序」，推出磁盘映像，再从「应用程序」打开 Mochi。菜单栏会出现一张小脸。
 
 当前版本使用本地签名，尚未经过 Apple 公证。如果 macOS 提示无法验证开发者，请先核对下载来源。确认来自本仓库且信任这个安装包后，再到**系统设置 → 隐私与安全性**选择「仍要打开」。若系统提示含有恶意软件或应用已损坏，请停止安装。
