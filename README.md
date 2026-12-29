@@ -4,8 +4,8 @@
 <h1 align="center">Mochi</h1>
 <p align="center">Check your coding agents at a glance and bring a window forward with a click.</p>
 <p align="center">
-  <a href="https://github.com/saideao/Mochi/releases/download/v0.11.4/Mochi-0.11.4.dmg"><strong>Download for Mac</strong></a> ·
-  <a href="https://github.com/saideao/Mochi/releases/download/v0.11.4/Mochi-0.11.4-Windows-x64.zip"><strong>Download for Windows 11 x64 (Preview)</strong></a> ·
+  <a href="https://github.com/saideao/Mochi/releases/download/v0.11.5/Mochi-0.11.5.dmg"><strong>Download for Mac</strong></a> ·
+  <a href="https://github.com/saideao/Mochi/releases/download/v0.11.5/Mochi-0.11.5-Windows-x64.zip"><strong>Download for Windows 11 x64 (Preview)</strong></a> ·
   <a href="README.zh-CN.md"><strong>简体中文</strong></a>
 </p>
 <p align="center">
@@ -20,11 +20,11 @@
 
 ## Windows 11 x64 Preview
 
-The portable [0.11.4 preview](https://github.com/saideao/Mochi/releases/tag/v0.11.4) supports **Codex, Claude Code and Antigravity** only. Extract `Mochi-0.11.4-Windows-x64.zip` and run `Mochi.exe`. The executable has no Authenticode signature.
+The portable [0.11.5 preview](https://github.com/saideao/Mochi/releases/tag/v0.11.5) supports **Codex, Claude Code and Antigravity** only. Extract `Mochi-0.11.5-Windows-x64.zip` and run `Mochi.exe`. The executable has no Authenticode signature.
 
 Windows updates use a [separately signed manifest](windows/docs/updates.md).
 
-- **Windows 0.1.2** — Choose **Settings → Check for Updates…**.
+- **Windows 0.1.2 or later** — Choose **Settings → Check for Updates…**.
 - **Windows 0.1.1** — Quit Mochi, replace `Mochi.exe` at its original path with the copy from the ZIP, then reopen it. You only need to do this once.
 
 ## Mac
@@ -51,9 +51,9 @@ Both permissions are optional. **Screen Recording** on macOS 14 or later enables
 
 ### Install
 
-If you use Mochi 0.11.0 or 0.11.1, [turn off your hooks and install this update manually once](Docs/0.11.4.md).
+If you use Mochi 0.11.0 or 0.11.1, [turn off your hooks and install this update manually once](Docs/0.11.5.md).
 
-1. Download [**Mochi-0.11.4.dmg**](https://github.com/saideao/Mochi/releases/download/v0.11.4/Mochi-0.11.4.dmg). This universal build runs on macOS 13 or later on Apple silicon (`arm64`) and Intel (`x86_64`). The Mac updater uses `Mochi-0.11.4.zip`.
+1. Download [**Mochi-0.11.5.dmg**](https://github.com/saideao/Mochi/releases/download/v0.11.5/Mochi-0.11.5.dmg). This universal build runs on macOS 13 or later on Apple silicon (`arm64`) and Intel (`x86_64`). The Mac updater uses `Mochi-0.11.5.zip`.
 2. Drag **Mochi.app** to **Applications**, eject the disk image, then open Mochi from Applications. Look for its face in the menu bar.
 
 Mochi is signed locally and hasn't been notarized by Apple. If macOS can't verify the developer, check that the DMG came from this repository. Use **System Settings → Privacy & Security → Open Anyway** only if you trust the download. Stop if macOS reports malware or a damaged app.

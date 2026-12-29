@@ -39,11 +39,21 @@ final class MenuPanel: NSPanel, NSWindowDelegate {
         hidesOnDeactivate = false
         isOpaque = false
         backgroundColor = .clear
-        hasShadow = true
+        // A window shadow traces the glass backdrop's rectangular bounds.
+        // Keep the panel the size of its clickable surface, with no outer rim.
+        hasShadow = false
         level = .popUpMenu
         collectionBehavior = [.transient, .moveToActiveSpace, .fullScreenAuxiliary]
         chrome.autoresizingMask = [.width, .height]
-        contentView = Self.surface(around: chrome)
+        let radius: CGFloat = 20
+        let surface = Self.surface(around: chrome, radius: radius)
+        // NSGlassEffectView.cornerRadius shapes the material but doesn't clip
+        // the effects it draws outside its corners.
+        surface.wantsLayer = true
+        surface.layer?.cornerRadius = radius
+        surface.layer?.cornerCurve = .continuous
+        surface.layer?.masksToBounds = true
+        contentView = surface
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true
         scroll.scrollerStyle = .overlay
@@ -54,8 +64,7 @@ final class MenuPanel: NSPanel, NSWindowDelegate {
     }
 
     // Use one sheet of regular glass. The system handles tint, contrast and motion.
-    private static func surface(around content: NSView) -> NSView {
-        let radius: CGFloat = 20
+    private static func surface(around content: NSView, radius: CGFloat) -> NSView {
         if #available(macOS 26, *), !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency {
             // Also support building on a Mac whose Command Line Tools predate SDK 26.
             if let type = NSClassFromString("NSGlassEffectView") as? NSView.Type {
@@ -72,11 +81,6 @@ final class MenuPanel: NSPanel, NSWindowDelegate {
         surface.material = .popover
         surface.blendingMode = .behindWindow
         surface.state = .active
-        surface.wantsLayer = true
-        surface.layer?.cornerRadius = radius
-        surface.layer?.cornerCurve = .continuous
-        surface.layer?.masksToBounds = true
-        surface.layer?.borderWidth = 0.5
         surface.addSubview(content)
         return surface
     }
@@ -174,7 +178,6 @@ final class MenuPanel: NSPanel, NSWindowDelegate {
             (kind == .entry ? list : chrome).addSubview(button)
             buttons[i] = button
         }
-        invalidateShadow()
     }
 
     private func select(_ index: Int?) {
@@ -240,15 +243,6 @@ final class MenuPanel: NSPanel, NSWindowDelegate {
 
 private final class MenuList: NSView {
     override var isFlipped: Bool { true }
-
-    override func viewDidChangeEffectiveAppearance() {
-        super.viewDidChangeEffectiveAppearance()
-        if superview is NSVisualEffectView {
-            effectiveAppearance.performAsCurrentDrawingAppearance {
-                superview?.layer?.borderColor = NSColor.labelColor.withAlphaComponent(0.16).cgColor
-            }
-        }
-    }
 }
 
 private final class MenuSymbol: NSImageView {

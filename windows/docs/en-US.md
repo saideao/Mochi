@@ -1,8 +1,8 @@
 # Mochi for Windows quick start
 
-**0.11.4 Preview · Windows 11 x64** is a portable app for Codex, Claude Code and Antigravity only. [Download Mochi-0.11.4-Windows-x64.zip](https://github.com/saideao/Mochi/releases/download/v0.11.4/Mochi-0.11.4-Windows-x64.zip) and extract it to a permanent folder you can write to. The executable has no Authenticode signature. Check the download source before opening `Mochi.exe`.
+**0.11.5 Preview · Windows 11 x64** is a portable app for Codex, Claude Code and Antigravity only. [Download Mochi-0.11.5-Windows-x64.zip](https://github.com/saideao/Mochi/releases/download/v0.11.5/Mochi-0.11.5-Windows-x64.zip) and extract it to a permanent folder you can write to. The executable has no Authenticode signature. Check the download source before opening `Mochi.exe`.
 
-**On 0.1.2?** Choose **Check for Updates…** in the gear menu.
+**On 0.1.2 or later?** Choose **Check for Updates…** in the gear menu.
 
 **Upgrading from 0.1.1?** Quit Mochi, manually replace `Mochi.exe` at its original path, then reopen it. You only need to do this once.
 

@@ -28,7 +28,7 @@ Sparkle checks a signed feed bound to Mochi's bundle ID and verifies the ZIP bef
 
 ### Release identity
 
-Mochi 0.11.4 (build 25) uses the bundle ID `io.github.saideao.Mochi`. People using 0.11.0 or 0.11.1 need to [install this release manually once](0.11.4.md). Keep the bundle ID, public key and release URL stable for subsequent updates.
+Mochi 0.11.5 (build 26) uses the bundle ID `io.github.saideao.Mochi`. People using 0.11.0 or 0.11.1 need to [install this release manually once](0.11.5.md). Keep the bundle ID, public key and release URL stable for subsequent updates.
 
 `./release.sh` defaults to the macOS Keychain account `io.github.saideao.Mochi`. If the signing key is already stored under another account, select it with `MOCHI_SPARKLE_ACCOUNT`. This changes only the Keychain lookup. The script checks the public key against `SUPublicEDKey` in `Info.plist` before building.
 
@@ -88,10 +88,10 @@ For each new version, create a draft GitHub Release for the shared `v<version>` 
 
 Mac 与 Windows 共用根目录 `Info.plist` 的 `CFBundleShortVersionString` 和同一个 GitHub Release。Windows 仍为预览版，两个平台分别在本地构建和签名。
 
-**本次 0.11.4** 保留原有 `v0.11.4` 标签和三个 Mac 文件，在已有 Release 上追加 `Mochi-0.11.4-Windows-x64.zip` 和 `Mochi-0.11.4-Windows-x64.exe`。另用 `windows-v0.11.4` 标记 Windows 源码，不为它创建单独的 Release。
+**0.11.4 合仓时** 保留原有 `v0.11.4` 标签和三个 Mac 文件，在已有 Release 上追加 `Mochi-0.11.4-Windows-x64.zip` 和 `Mochi-0.11.4-Windows-x64.exe`。另用 `windows-v0.11.4` 标记 Windows 源码，不为它创建单独的 Release。
 
 **后续版本** 只用一个 `v<版本号>` 标签。同步递增 Mac 的构建号 `CFBundleVersion`。原样上传两个平台的五个文件，将共用 Release 设为 Latest。按 [Windows 发版指南](../windows/docs/updates.md)核对下载文件和清单，确认 Mac 的 `appcast.xml` 仍指向对应版本的 Mac ZIP，再将独立签名的 Windows 清单提交到 `main` 分支的 `updates/windows.json`。
 
-Windows 0.1.2 可在设置中检查更新，0.1.1 需手动替换原路径下的 `Mochi.exe` 一次。Mac 0.11.0 和 0.11.1 用户请按[升级说明](0.11.4.md)手动安装一次。
+Windows 0.1.2 可在设置中检查更新，0.1.1 需手动替换原路径下的 `Mochi.exe` 一次。Mac 0.11.0 和 0.11.1 用户请按[升级说明](0.11.5.md)手动安装一次。
 
-Mac 0.11.4（构建号 25）的应用标识和默认钥匙串账户均为 `io.github.saideao.Mochi`。如果签名密钥已保存在另一账户下，用 `MOCHI_SPARKLE_ACCOUNT` 指定该账户即可。请妥善备份私钥，切勿上传。
+Mac 0.11.5（构建号 26）的应用标识和默认钥匙串账户均为 `io.github.saideao.Mochi`。如果签名密钥已保存在另一账户下，用 `MOCHI_SPARKLE_ACCOUNT` 指定该账户即可。请妥善备份私钥，切勿上传。
