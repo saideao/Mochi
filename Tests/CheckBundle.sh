@@ -11,7 +11,10 @@ codesign --verify --strict --deep --all-architectures "$bundle"
 [ "$(value CFBundleExecutable)" = mochi ]
 [ -x "$bin/mochi" ]
 [ ! -L "$bin/mochi" ]
-[ -s "$bundle/Contents/Resources/mochiMenuAsking@2x.png" ]
+for face in mochiMenuAsking mochiMenuApproval; do
+    [ -s "$bundle/Contents/Resources/$face.png" ]
+    [ -s "$bundle/Contents/Resources/$face@2x.png" ]
+done
 [ -s "$bundle/Contents/Resources/Mochi-LICENSE.txt" ]
 case "$(value MochiChannel)" in
     offline)

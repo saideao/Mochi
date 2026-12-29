@@ -16,17 +16,6 @@ extension Status {
         }
     }
 
-    /// Mochi's face in the menu bar.
-    var face: String {
-        switch self {
-        case .needsApproval, .needsYou: return "mochiMenuAsking"
-        case .maybeWaiting: return "mochiMenuMaybe"
-        case .working: return "mochiMenuWorking"
-        case .done: return "mochiMenuDone"
-        case .idle: return "mochiMenu"
-        }
-    }
-
     /// A guess is a ring, a fact is a dot.
     func drawDot(in rect: NSRect) {
         guard let color else { return }

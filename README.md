@@ -26,8 +26,8 @@ Click the gear in the upper right and select **Choose Apps** to keep just the ag
 
 | Indicator | What it means |
 | --- | --- |
-| Yellow | An agent needs approval. Review the action in the agent itself. |
-| Orange | A solid dot means a question. A ring means the agent may be waiting. |
+| Yellow | An agent needs approval. Mochi lies down with its paws out. Review the action in the agent itself. |
+| Orange | A solid dot means an agent needs an answer. Mochi tilts its head beside a small question mark. A ring means the agent may be waiting. |
 | Blue | Work is in progress. |
 | Green | A turn finished. If you're already looking at the app, green stays for about 10 seconds. |
 | No dot | Idle or no status available. |
@@ -36,9 +36,9 @@ Both permissions are optional. **Screen Recording** on macOS 14 or later enables
 
 ## Install
 
-If you use Mochi 0.11.0 or 0.11.1, [turn off your hooks before installing](Docs/0.11.3.md).
+If you use Mochi 0.11.0 or 0.11.1, [turn off your hooks and install this update manually once](Docs/0.11.4.md).
 
-1. Download **Mochi-0.11.3.dmg** from [GitHub Releases](https://github.com/saideao/Mochi/releases/latest). This universal build runs on macOS 13 or later on Apple silicon (`arm64`) and Intel (`x86_64`). The ZIP is for the in-app updater.
+1. Download **Mochi-0.11.4.dmg** from [GitHub Releases](https://github.com/saideao/Mochi/releases/latest). This universal build runs on macOS 13 or later on Apple silicon (`arm64`) and Intel (`x86_64`). The ZIP is for the in-app updater.
 2. Drag **Mochi.app** to **Applications**, eject the disk image, then open Mochi from Applications. Look for its face in the menu bar.
 
 Mochi is signed locally and hasn't been notarized by Apple. If macOS can't verify the developer, check that the DMG came from this repository. Use **System Settings → Privacy & Security → Open Anyway** only if you trust the download. Stop if macOS reports malware or a damaged app.

@@ -1,6 +1,18 @@
 import Foundation
 
 extension Status {
+    /// Template image for the most urgent session in the menu bar.
+    var face: String {
+        switch self {
+        case .needsApproval: return "mochiMenuApproval"
+        case .needsYou: return "mochiMenuAsking"
+        case .maybeWaiting: return "mochiMenuMaybe"
+        case .working: return "mochiMenuWorking"
+        case .done: return "mochiMenuDone"
+        case .idle: return "mochiMenu"
+        }
+    }
+
     /// One menu row may stand for several sessions. Count them before collapsing.
     static func badges(_ all: [Status]) -> [(Status, Int)] {
         guard let top = all.max(), top != .idle else { return [] }

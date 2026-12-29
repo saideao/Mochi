@@ -10,7 +10,7 @@ Sparkle checks a signed feed bound to Mochi's bundle ID and verifies the ZIP bef
 
 ## Release identity
 
-Mochi 0.11.3 (build 24) uses the bundle ID `io.github.saideao.Mochi`. People using 0.11.0 or 0.11.1 need to [install this release manually once](0.11.3.md). Keep the bundle ID, public key and release URL stable for subsequent updates.
+Mochi 0.11.4 (build 25) uses the bundle ID `io.github.saideao.Mochi`. People using 0.11.0 or 0.11.1 need to [install this release manually once](0.11.4.md). Keep the bundle ID, public key and release URL stable for subsequent updates.
 
 `./release.sh` defaults to the macOS Keychain account `io.github.saideao.Mochi`. If the signing key is already stored under another account, select it with `MOCHI_SPARKLE_ACCOUNT`. This changes only the Keychain lookup. The script checks the public key against `SUPublicEDKey` in `Info.plist` before building.
 
@@ -33,7 +33,7 @@ Put the public `SUPublicEDKey` from the output in your fork's `Info.plist`. The 
 ## Prepare a release locally
 
 1. In `Info.plist`, increase the human-facing version (`CFBundleShortVersionString`) and the integer build number (`CFBundleVersion`). Sparkle compares the build number. Never reuse it.
-2. Write release notes in Markdown, for example `Docs/0.11.3.md`. Update the download filename in both READMEs.
+2. Write release notes in Markdown, for example `Docs/0.11.4.md`. Update the download filename in both READMEs.
 3. Run the following in the project directory with Apple's Command Line Tools installed.
 
 ```sh
@@ -61,12 +61,12 @@ Push the reviewed commit and a tag named `v<version>` to the intended repository
 
 Publish as the latest stable release. The installed app uses the [latest feed](https://github.com/saideao/Mochi/releases/latest/download/appcast.xml). Each feed points to a version-specific ZIP. An older release or a prerelease won't automatically replace the latest stable feed.
 
-After publishing, download all three assets from GitHub and compare their SHA-256 digests with the local files. For 0.11.3, test the manual installation and hook setup on a test Mac. For later releases, check the previous build with the same bundle ID. Confirm a single reminder appears, then install, relaunch and verify the new version in **Settings → Copy Diagnostics**.
+After publishing, download all three assets from GitHub and compare their SHA-256 digests with the local files. Test manual installation and hook setup from 0.11.0 or 0.11.1 on a test Mac. Also check in-app updates from the previous build with the same bundle ID. Confirm a single reminder appears, then install, relaunch and verify the new version in **Settings → Copy Diagnostics**.
 
 ## 中文速查
 
-Mochi 0.11.3（构建号 24）的应用标识和默认钥匙串账户均为 `io.github.saideao.Mochi`。如果签名密钥已保存在另一账户下，用 `MOCHI_SPARKLE_ACCOUNT` 指定该账户即可，应用标识保持不变。请妥善备份私钥，切勿上传。
+Mochi 0.11.4（构建号 25）的应用标识和默认钥匙串账户均为 `io.github.saideao.Mochi`。如果签名密钥已保存在另一账户下，用 `MOCHI_SPARKLE_ACCOUNT` 指定该账户即可，应用标识保持不变。请妥善备份私钥，切勿上传。
 
 日常发版时，递增 `Info.plist` 的版本号和构建号，写好更新说明，再执行上面的测试和打包命令。在 GitHub 为对应的 `v版本号` 标签创建发布草稿，原样上传 DMG、ZIP 和 `appcast.xml`，核对后发布为最新正式版。
 
-发布后比对线上文件校验值。0.11.3 需验证手动安装和重新开启 Hook 的流程。后续版本用相同应用标识的上一版验证更新、安装和重启。
+发布后比对线上文件校验值。从 0.11.0 或 0.11.1 验证手动安装和重新开启 Hook 的流程，再用相同应用标识的上一版验证更新、安装和重启。
