@@ -1,16 +1,22 @@
 # Shipping a Mochi update
 
-Reserve GitHub's **Latest** release for Mac. Installed Mac clients read `releases/latest/download/appcast.xml`. Windows previews have separate tags and a signed manifest on `main`. Both platforms are released locally without GitHub Actions.
+Mac and Windows share one GitHub Release and one version number, taken from `CFBundleShortVersionString` in the root [Info.plist](../Info.plist). Windows remains a preview. Build and sign each platform locally without GitHub Actions. The Mac and Windows updaters verify separate signed feeds.
 
-## Windows previews
+## Adding Windows to 0.11.4
 
-1. Follow the [Windows build guide](../windows/README.md) and [update signing instructions](../windows/docs/updates.md) in `windows/`. For Windows 11 x64 Preview 0.1.2, use the tag `windows-v0.1.2`. Update the Windows download links in both root READMEs.
-2. Publish the tag as a GitHub prerelease with `--prerelease --latest=false`. Attach `Mochi-Windows-x64.zip` for manual downloads and `Mochi.exe` for the updater. The executable has no Authenticode signature.
-3. Verify both downloads before publishing the separately signed `updates/windows.json` on `main`. Check that the manifest points to the tagged `Mochi.exe` and that the [Mac feed](https://github.com/saideao/Mochi/releases/latest/download/appcast.xml) still matches the latest Mac release.
+Keep the existing [v0.11.4 release](https://github.com/saideao/Mochi/releases/tag/v0.11.4), its tag and all three Mac assets intact. Attach only `Mochi-0.11.4-Windows-x64.zip` and `Mochi-0.11.4-Windows-x64.exe` to that release. Tag the Windows source commit `windows-v0.11.4` for reference only. Do not create a release for that tag. Follow the verification steps below before publishing the Windows manifest.
 
-Tell users of Windows 0.1.1 to quit Mochi and manually replace `Mochi.exe` at its original path once.
+## Preparing future releases
 
-## Mac releases
+1. Increase `CFBundleShortVersionString` in the root `Info.plist` once for both platforms. Increment the Mac build number (`CFBundleVersion`) too. Sparkle compares build numbers, so never reuse one.
+2. Write release notes in `Docs/<version>.md`. Update both download links in each root README and the Windows guides.
+3. Build both platforms from the same reviewed commit. Use one `v<version>` tag for the source and release.
+
+### Windows preview
+
+Follow the [Windows build guide](../windows/README.md) and [signing instructions](../windows/docs/updates.md). The signed Windows manifest must identify the versioned EXE in the shared release. The executable has no Authenticode signature.
+
+## Mac packaging
 
 Mochi for Mac uses [Sparkle 2](https://sparkle-project.org/documentation/) and GitHub Releases. All Mac packaging, signing and verification happen on the release Mac.
 
@@ -42,11 +48,9 @@ Put the public `SUPublicEDKey` from the output in your fork's `Info.plist`. The 
 
 </details>
 
-### Prepare a release locally
+### Build on the release Mac
 
-1. In `Info.plist`, increase the human-facing version (`CFBundleShortVersionString`) and the integer build number (`CFBundleVersion`). Sparkle compares the build number. Never reuse it.
-2. Write release notes in Markdown, for example `Docs/0.11.4.md`. Update the download filename in both READMEs.
-3. Run the following in the project directory with Apple's Command Line Tools installed.
+Run these commands from the repository root with Apple's Command Line Tools installed.
 
 ```sh
 version=$(plutil -extract CFBundleShortVersionString raw Info.plist)
@@ -61,28 +65,33 @@ MOCHI_SPARKLE_ACCOUNT="YOUR_EXISTING_ACCOUNT" ./release.sh "Docs/$version.md"
 
 The release script builds a universal app for Apple silicon and Intel. It checks the ZIP and feed signatures, feed metadata, download URL and DMG integrity. It refuses to overwrite an existing output directory. Keep prior builds separately if you need to rebuild a draft.
 
-### Publish the three files together
+## Publishing a shared release
 
-Push the reviewed commit and a tag named `v<version>` to the intended repository using your release account. Create a **draft** release for that tag on GitHub. Attach all three files from `build/releases/v<version>/` without editing or renaming them.
+For each new version, create a draft GitHub Release for the shared `v<version>` tag. Attach the three Mac files from `build/releases/v<version>/` and both Windows files. Keep the names and contents unchanged. Mark the Windows build as a preview in the release notes and publish the shared release as **Latest**.
 
-| File | Used for |
+| Asset | Purpose |
 | --- | --- |
-| `Mochi-<version>.dmg` | First installation or manual update |
-| `Mochi-<version>.zip` | Verified in-app update |
-| `appcast.xml` | Signed version information, release notes and ZIP signature |
+| `Mochi-<version>.dmg` | Mac manual installation |
+| `Mochi-<version>.zip` | Mac in-app update |
+| `appcast.xml` | Signed Sparkle feed for Mac |
+| `Mochi-<version>-Windows-x64.zip` | Windows portable download |
+| `Mochi-<version>-Windows-x64.exe` | Windows in-app update |
 
-Publish as the latest stable release. The installed app uses the [latest feed](https://github.com/saideao/Mochi/releases/latest/download/appcast.xml). Each feed points to a version-specific ZIP. An older release or a prerelease won't automatically replace the latest stable feed.
+## Verifying downloads and publishing the Windows manifest
 
-After publishing, download all three assets from GitHub and compare their SHA-256 digests with the local files. Test manual installation and hook setup from 0.11.0 or 0.11.1 on a test Mac. Also check in-app updates from the previous build with the same bundle ID. Confirm a single reminder appears, then install, relaunch and verify the new version in **Settings → Copy Diagnostics**.
+1. Download all five assets and compare their SHA-256 digests with the local files. Confirm the [Mac feed](https://github.com/saideao/Mochi/releases/latest/download/appcast.xml) still points to the versioned Mac ZIP.
+2. Check the Windows manifest signature, version, EXE URL and SHA-256. Confirm the EXE inside the portable ZIP matches the standalone download. For 0.11.4, the updater URL is `https://github.com/saideao/Mochi/releases/download/v0.11.4/Mochi-0.11.4-Windows-x64.exe`.
+3. Only after these checks pass, commit the signed manifest unchanged as `updates/windows.json` on `main`. Verify the [published manifest](https://raw.githubusercontent.com/saideao/Mochi/main/updates/windows.json).
+4. On Windows 0.1.2, use **Settings → Check for Updates…**. Windows 0.1.1 needs a one-time manual replacement of `Mochi.exe` at its original path. On Mac, test the update from a previous build with the same bundle ID, then confirm the version in **Settings → Copy Diagnostics**. Check manual installation and hook setup for Mac 0.11.0 and 0.11.1 separately.
 
 ## 中文速查
 
-**Windows 预览版**按 [Windows 构建指南](../windows/README.md)和[更新签名说明](../windows/docs/updates.md)在本地打包。用 `windows-v0.1.2` 标签和 `--prerelease --latest=false` 发布，上传供手动下载的 `Mochi-Windows-x64.zip` 和供更新程序下载的 `Mochi.exe`。确认两个文件均可下载后，将独立签名的 `updates/windows.json` 发布到 `main` 分支。核对 Mac 的 `appcast.xml` 仍可从 Latest 获取。
+Mac 与 Windows 共用根目录 `Info.plist` 的 `CFBundleShortVersionString` 和同一个 GitHub Release。Windows 仍为预览版，两个平台分别在本地构建和签名。
 
-**Mac 正式版**独占 GitHub 的 Latest 标记。两个平台都不使用 GitHub Actions。
+**本次 0.11.4** 保留原有 `v0.11.4` 标签和三个 Mac 文件，在已有 Release 上追加 `Mochi-0.11.4-Windows-x64.zip` 和 `Mochi-0.11.4-Windows-x64.exe`。另用 `windows-v0.11.4` 标记 Windows 源码，不为它创建单独的 Release。
 
-Mochi 0.11.4（构建号 25）的应用标识和默认钥匙串账户均为 `io.github.saideao.Mochi`。如果签名密钥已保存在另一账户下，用 `MOCHI_SPARKLE_ACCOUNT` 指定该账户即可，应用标识保持不变。请妥善备份私钥，切勿上传。
+**后续版本** 只用一个 `v<版本号>` 标签。同步递增 Mac 的构建号 `CFBundleVersion`。原样上传两个平台的五个文件，将共用 Release 设为 Latest。按 [Windows 发版指南](../windows/docs/updates.md)核对下载文件和清单，确认 Mac 的 `appcast.xml` 仍指向对应版本的 Mac ZIP，再将独立签名的 Windows 清单提交到 `main` 分支的 `updates/windows.json`。
 
-日常发版时，递增 `Info.plist` 的版本号和构建号，写好更新说明，再执行上面的测试和打包命令。在 GitHub 为对应的 `v版本号` 标签创建发布草稿，原样上传 DMG、ZIP 和 `appcast.xml`，核对后发布为最新正式版。
+Windows 0.1.2 可在设置中检查更新，0.1.1 需手动替换原路径下的 `Mochi.exe` 一次。Mac 0.11.0 和 0.11.1 用户请按[升级说明](0.11.4.md)手动安装一次。
 
-发布后比对线上文件校验值。从 0.11.0 或 0.11.1 验证手动安装和重新开启 Hook 的流程，再用相同应用标识的上一版验证更新、安装和重启。
+Mac 0.11.4（构建号 25）的应用标识和默认钥匙串账户均为 `io.github.saideao.Mochi`。如果签名密钥已保存在另一账户下，用 `MOCHI_SPARKLE_ACCOUNT` 指定该账户即可。请妥善备份私钥，切勿上传。

@@ -1,10 +1,10 @@
 # 发布 Mochi for Windows 更新
 
-Windows 使用独立的[签名清单](https://raw.githubusercontent.com/saideao/Mochi/main/updates/windows.json)，在本地打包和发布，无需 GitHub Actions。**GitHub Latest 留给 Mac 正式版**，已安装的 Mac 客户端依赖 `releases/latest/download/appcast.xml`。
+Mac 和 Windows 共用一个版本号和 GitHub Release。两端在本机分别构建、签名和验证，无需 GitHub Actions。Windows 通过[签名清单](https://raw.githubusercontent.com/saideao/Mochi/main/updates/windows.json)检查更新。Mac 继续使用 `releases/latest/download/appcast.xml`。
 
 ## 构建与签名
 
-在 Windows 上用 PowerShell 5.1 或 7进入仓库的 `windows/` 目录。以下以 [0.1.2 Preview](https://github.com/saideao/Mochi/releases/tag/windows-v0.1.2) 为例。发新版时先递增 `CMakeLists.txt` 中的三段式版本号，同步更新下载链接和说明。
+在仓库根目录的 [Info.plist](../../Info.plist) 修改 `CFBundleShortVersionString`。Windows 构建程序自动读取该版本号。以下以 [0.11.4](https://github.com/saideao/Mochi/releases/tag/v0.11.4) 为例。在 Windows 上用 PowerShell 5.1 或 7 进入 `windows/` 目录。
 
 使用原发布账户和已有签名密钥。密钥文件由 Windows DPAPI 按用户保护，保存在仓库外，切勿提交或打包。签名前检查版本和构建目录。脚本不会覆盖同名的签名清单。
 
@@ -13,16 +13,21 @@ $keyFile = Read-Host '仓库外的签名密钥文件绝对路径'
 .\build.ps1 -Package -SigningKeyFile $keyFile
 ```
 
-脚本运行测试，生成 `dist/Mochi.exe` 和 `dist/Mochi-Windows-x64.zip`，并调用 [`New-UpdateFeed.ps1`](../tools/New-UpdateFeed.ps1) 生成 `dist/feed-0.1.2.json`。签名覆盖版本号、EXE 下载地址和原始 EXE 的 SHA-256。此预览版未对 EXE 做 Authenticode 签名。
+脚本运行测试，生成便携版和更新包，再调用 [New-UpdateFeed.ps1](../tools/New-UpdateFeed.ps1) 生成并验证签名清单。签名覆盖版本号、下载地址和 EXE 的 SHA-256。预览版未对 EXE 做 Authenticode 签名。
+
+| dist 下的文件 | 用途 |
+| --- | --- |
+| `Mochi-0.11.4-Windows-x64.zip` | 手动下载，解压得到 `Mochi.exe`、指南和许可文件 |
+| `Mochi-0.11.4-Windows-x64.exe` | 供应用内更新下载，内容与 ZIP 里的 `Mochi.exe` 相同 |
+| `feed-0.11.4.json` | 通过下载验证后发布到主分支的 `updates/windows.json` |
 
 ## 发布顺序
 
-1. 核对清单中的版本号为 `0.1.2`，下载地址为 `https://github.com/saideao/Mochi/releases/download/windows-v0.1.2/Mochi.exe`，哈希与本地 EXE 一致。
-2. 在对应提交上创建 `windows-v0.1.2` 标签。以 `--prerelease --latest=false` 发布，原样上传 `Mochi.exe` 和 `Mochi-Windows-x64.zip`。更新程序使用 EXE，手动下载使用 ZIP。
-3. 从该预览版重新下载两个文件，分别比对本地和下载文件的 SHA-256，确认 ZIP 内的 EXE 与独立 EXE 一致。确认 [Mac 更新清单](https://github.com/saideao/Mochi/releases/latest/download/appcast.xml) 仍指向 Mac 正式版。
-4. 验证通过后，将 `dist/feed-0.1.2.json` 原样复制到仓库根目录下的 `updates/windows.json`，再提交到 `main`。通过上方清单地址核对线上内容和签名。
+1. 在同一 `v<版本号>` Release 中上传 Windows 的 ZIP 和带版本号的 EXE。按[统一发布说明](../../Docs/Releasing.md)核对 Mac 的三个附件，再发布为 Latest。补充已有 Release 时保留原标签和所有 Mac 附件。
+2. 从 GitHub 重新下载两份 Windows 文件，分别比对本地和下载文件的 SHA-256，确认 ZIP 内的 EXE 与独立 EXE 一致。确认 [Mac 更新清单](https://github.com/saideao/Mochi/releases/latest/download/appcast.xml) 仍指向正确版本。
+3. 将签名清单原样复制到根目录的 `updates/windows.json`，再提交到 `main`。用前一版的更新组件检查线上清单，确认能下载、验签并安装。
 
-Windows 0.1.1 用户需要退出程序，在原路径手动替换一次 `Mochi.exe`。0.1.2 起，默认每天检查更新，用户确认后才下载。
+0.11.4 的 Mac 标签早于 Windows 合仓，Windows 对应源码见 [windows-v0.11.4](https://github.com/saideao/Mochi/tree/windows-v0.11.4/windows)。0.1.2 用户可直接检查更新。0.1.1 用户需要退出程序，在原路径手动替换一次。
 
 ## 其他构建方式
 

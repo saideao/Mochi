@@ -33,6 +33,7 @@ try {
     if ($Package) {
         $version=(Get-Item -LiteralPath 'build/Mochi.exe').VersionInfo.FileVersion
         $manifest="dist/feed-$version.json"
+        $baseName="Mochi-$version-Windows-x64"
         if ($SigningKeyFile -and (Test-Path -LiteralPath $manifest)) {
             throw 'Refusing to overwrite an existing release manifest.'
         }
@@ -43,10 +44,12 @@ try {
         Copy-Item -LiteralPath docs/zh-CN.md -Destination "$dir/README.zh-CN.md"
         Copy-Item -LiteralPath docs/en-US.md -Destination "$dir/README.en-US.md"
         $files = @("$dir/Mochi.exe","$dir/LICENSE.txt","$dir/JSON-LICENSE.txt","$dir/README.zh-CN.md","$dir/README.en-US.md")
-        Compress-Archive -LiteralPath $files -DestinationPath 'dist/Mochi-Windows-x64.zip' -Force
+        Compress-Archive -LiteralPath $files -DestinationPath "$dir/$baseName.zip" -Force
         if ($SigningKeyFile) {
-            $url="https://github.com/saideao/Mochi/releases/download/windows-v$version/Mochi.exe"
-            $release = & .\tools\New-UpdateFeed.ps1 -KeyFile $SigningKeyFile -Exe "$dir/Mochi.exe" -Url $url -OutFile $manifest
+            # Preserve the stable filename used by hooks inside the ZIP.
+            Copy-Item -LiteralPath "$dir/Mochi.exe" -Destination "$dir/$baseName.exe"
+            $url="https://github.com/saideao/Mochi/releases/download/v$version/$baseName.exe"
+            $release = & .\tools\New-UpdateFeed.ps1 -KeyFile $SigningKeyFile -Exe "$dir/$baseName.exe" -Url $url -OutFile $manifest
             $keyLine=Select-String -LiteralPath build/generated/release.h -Pattern '^#define MOCHI_UPDATE_KEY "([a-f0-9]{128})"$'
             if (!$keyLine -or $release.PublicKey -cne $keyLine.Matches[0].Groups[1].Value) {
                 throw 'Signing key does not match the built application.'
@@ -54,6 +57,6 @@ try {
             & .\build\feed_test.exe --verify $release.OutFile $release.PublicKey "$dir/Mochi.exe"
             if ($LASTEXITCODE) { throw 'Manifest verification failed.' }
         }
-        Get-FileHash -LiteralPath 'dist/Mochi-Windows-x64.zip','dist/Mochi.exe' | Format-Table Hash,Path -AutoSize
+        Get-FileHash -LiteralPath "$dir/$baseName.zip",'dist/Mochi.exe' | Format-Table Hash,Path -AutoSize
     }
 } finally { Pop-Location }

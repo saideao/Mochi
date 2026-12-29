@@ -1,6 +1,8 @@
 # Mochi for Windows 快速指南
 
-**0.1.2 便携预览版 · Windows 11 x64** 仅支持 Codex、Claude Code 和 Antigravity。[下载 Mochi-Windows-x64.zip](https://github.com/saideao/Mochi/releases/download/windows-v0.1.2/Mochi-Windows-x64.zip)，解压到自己有写入权限的固定目录。程序尚未使用 Authenticode 签名，请先核对下载来源，再双击 `Mochi.exe`。
+**0.11.4 便携预览版 · Windows 11 x64** 仅支持 Codex、Claude Code 和 Antigravity。[下载 Mochi-0.11.4-Windows-x64.zip](https://github.com/saideao/Mochi/releases/download/v0.11.4/Mochi-0.11.4-Windows-x64.zip)，解压到自己有写入权限的固定目录。程序尚未使用 Authenticode 签名，请先核对下载来源，再双击 `Mochi.exe`。
+
+**从 0.1.2 升级**可直接点击齿轮菜单中的「检查更新…」。
 
 **从 0.1.1 升级**需要手动替换一次。退出 Mochi，用新版替换原路径下的 `Mochi.exe`，再重新打开。
 

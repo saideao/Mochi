@@ -4,8 +4,8 @@
 <h1 align="center">Mochi</h1>
 <p align="center">多个 Agent 的状态一眼看清，窗口一点就到眼前。</p>
 <p align="center">
-  <a href="https://github.com/saideao/Mochi/releases/latest"><strong>下载 Mac 版</strong></a> ·
-  <a href="https://github.com/saideao/Mochi/releases/download/windows-v0.1.2/Mochi-Windows-x64.zip"><strong>下载 Windows 11 x64 预览版</strong></a> ·
+  <a href="https://github.com/saideao/Mochi/releases/download/v0.11.4/Mochi-0.11.4.dmg"><strong>下载 Mac 版</strong></a> ·
+  <a href="https://github.com/saideao/Mochi/releases/download/v0.11.4/Mochi-0.11.4-Windows-x64.zip"><strong>下载 Windows 11 x64 预览版</strong></a> ·
   <a href="README.md"><strong>English</strong></a>
 </p>
 <p align="center">
@@ -20,9 +20,12 @@
 
 ## Windows 11 x64 预览版
 
-[0.1.2 便携预览版](https://github.com/saideao/Mochi/releases/tag/windows-v0.1.2)仅支持 **Codex、Claude Code 和 Antigravity**。解压 `Mochi-Windows-x64.zip`，运行 `Mochi.exe` 即可。该程序尚未使用 Authenticode 签名。
+[0.11.4 便携预览版](https://github.com/saideao/Mochi/releases/tag/v0.11.4)仅支持 **Codex、Claude Code 和 Antigravity**。解压 `Mochi-0.11.4-Windows-x64.zip`，运行 `Mochi.exe` 即可。该程序尚未使用 Authenticode 签名。
 
-**从 Windows 0.1.1 升级**时，先退出 Mochi，手动替换原路径下的 `Mochi.exe`，再重新打开。只需手动替换这一次，后续更新使用[独立签名的 Windows 更新清单](windows/docs/updates.md)。
+Windows 版使用[独立签名的更新清单](windows/docs/updates.md)。
+
+- **Windows 0.1.2**　选择**设置 → 检查更新…**。
+- **Windows 0.1.1**　先退出 Mochi，用压缩包中的 `Mochi.exe` 替换原路径下的程序，再重新打开。只需手动替换这一次。
 
 ## Mac
 
@@ -50,7 +53,7 @@ Codex 在跑测试，Claude 等你批准，刚才那个项目的窗口又被盖�
 
 如果你在用 Mochi 0.11.0 或 0.11.1，请[先关闭 Hook，再手动安装一次](Docs/0.11.4.md)。
 
-1. 在 [GitHub Releases](https://github.com/saideao/Mochi/releases/latest) 下载 **Mochi-0.11.4.dmg**。支持 macOS 13 及以上，同一个安装包适用于 Apple 芯片（`arm64`）和 Intel 芯片（`x86_64`）的 Mac。ZIP 供应用内更新使用。
+1. 下载 [**Mochi-0.11.4.dmg**](https://github.com/saideao/Mochi/releases/download/v0.11.4/Mochi-0.11.4.dmg)。支持 macOS 13 及以上，同一个安装包适用于 Apple 芯片（`arm64`）和 Intel 芯片（`x86_64`）的 Mac。Mac 版应用内更新使用 `Mochi-0.11.4.zip`。
 2. 把 **Mochi.app** 拖进「应用程序」，推出磁盘映像，再从「应用程序」打开 Mochi。菜单栏会出现一张小脸。
 
 当前版本使用本地签名，尚未经过 Apple 公证。如果 macOS 提示无法验证开发者，请先核对下载来源。确认来自本仓库且信任这个安装包后，再到**系统设置 → 隐私与安全性**选择「仍要打开」。若系统提示含有恶意软件或应用已损坏，请停止安装。

@@ -1,5 +1,15 @@
 cmake_minimum_required(VERSION 3.24)
-project(Mochi VERSION 0.1.2 LANGUAGES CXX RC)
+
+# Both desktop builds ship under one release number. The Mac build counter
+# remains independent of the three-part public version.
+set(version_plist "${CMAKE_CURRENT_SOURCE_DIR}/../Info.plist")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${version_plist}")
+file(READ "${version_plist}" plist)
+if(NOT plist MATCHES "<key>CFBundleShortVersionString</key>[ \t\r\n]*<string>([0-9]+[.][0-9]+[.][0-9]+)</string>")
+  message(FATAL_ERROR "Expected a three-part CFBundleShortVersionString in Info.plist.")
+endif()
+project(Mochi VERSION "${CMAKE_MATCH_1}" LANGUAGES CXX RC)
+
 set(MOCHI_UPDATE_FEED "https://raw.githubusercontent.com/saideao/Mochi/main/updates/windows.json" CACHE STRING "HTTPS URL of the signed Mochi version manifest")
 set(MOCHI_UPDATE_KEY "5786066e74ded0416d950ec18c8e043f2890310f3b2557192f073796ad5229e2502f71bdc1136379ef52076c44f0f341d2f6dad5fc5277b0fe2dbd626b25bb01" CACHE STRING "Trusted release P-256 public key (X || Y in hex)")
 if(NOT MOCHI_UPDATE_FEED STREQUAL "" OR NOT MOCHI_UPDATE_KEY STREQUAL "")
