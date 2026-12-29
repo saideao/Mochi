@@ -2,19 +2,31 @@
   <img src="Docs/mochi.png" width="100" alt="">
 </p>
 <h1 align="center">Mochi</h1>
-<p align="center">All your coding agents in the Mac menu bar. See their status at a glance and bring a window forward with a click.</p>
+<p align="center">Check your coding agents at a glance and bring a window forward with a click.</p>
 <p align="center">
   <a href="https://github.com/saideao/Mochi/releases/latest"><strong>Download for Mac</strong></a> ·
-  <a href="#features">Features</a> ·
-  <a href="#build-from-source">Build from source</a> ·
+  <a href="https://github.com/saideao/Mochi/releases/download/windows-v0.1.2/Mochi-Windows-x64.zip"><strong>Download for Windows 11 x64 (Preview)</strong></a> ·
   <a href="README.zh-CN.md"><strong>简体中文</strong></a>
+</p>
+<p align="center">
+  <a href="#features">Mac features</a> ·
+  <a href="#build-from-source">Build for Mac</a> ·
+  <a href="windows/README.md">Windows guide</a>
 </p>
 
 <p align="center">
-  <img src="Docs/preview.png" width="860" alt="Mochi shows Codex as Done, Claude as Needs approval, and Antigravity and Orca as Working. The smiling face in the menu bar is an example.">
+  <img src="Docs/preview.png" width="860" alt="Mochi for Mac shows Codex as Done, Claude as Needs approval, and Antigravity and Orca as Working. The smiling face in the menu bar is an example.">
 </p>
 
-## Features
+## Windows 11 x64 Preview
+
+The portable [0.1.2 preview](https://github.com/saideao/Mochi/releases/tag/windows-v0.1.2) supports **Codex, Claude Code and Antigravity** only. Extract `Mochi-Windows-x64.zip` and run `Mochi.exe`. The executable has no Authenticode signature.
+
+**Upgrading from Windows 0.1.1?** Quit Mochi, manually replace `Mochi.exe` at its original path, then reopen it. This is a one-time step. Future updates use a [separately signed Windows manifest](windows/docs/updates.md).
+
+## Mac
+
+### Features
 
 Codex is running tests, Claude needs your approval, and the project window you just had open is buried behind three others. Open Mochi and pick the window you want without hunting through the Dock.
 
@@ -34,7 +46,7 @@ Click the gear in the upper right and select **Choose Apps** to keep just the ag
 
 Both permissions are optional. **Screen Recording** on macOS 14 or later enables one in-memory snapshot per window when you open the overview. Otherwise you see app icons. **Accessibility** lets Mochi raise a specific window. If it can't identify one reliably, it brings the app forward. It can't select individual tabs.
 
-## Install
+### Install
 
 If you use Mochi 0.11.0 or 0.11.1, [turn off your hooks and install this update manually once](Docs/0.11.4.md).
 
@@ -43,7 +55,7 @@ If you use Mochi 0.11.0 or 0.11.1, [turn off your hooks and install this update 
 
 Mochi is signed locally and hasn't been notarized by Apple. If macOS can't verify the developer, check that the DMG came from this repository. Use **System Settings → Privacy & Security → Open Anyway** only if you trust the download. Stop if macOS reports malware or a damaged app.
 
-## Agent support
+### Agent support
 
 Start with the apps you already have open. For faster, more reliable status, enable individual hooks in **Settings → More Accurate Status**. Mochi never approves actions for you.
 
@@ -84,7 +96,7 @@ Mochi leaves unrecognized custom plugins and unsupported multiline Kimi settings
 
 </details>
 
-## Local data and diagnostics
+### Local data and diagnostics
 
 Mochi reads local process information and session logs. Hooks write status, timestamps, session and process IDs, working directory and host app to `~/Library/Application Support/Mochi/events`. Mochi never uploads conversations or window previews. Update checks contact GitHub.
 
@@ -92,13 +104,13 @@ A quiet tool call can look like a prompt after 90 seconds. Some agents keep show
 
 **Settings → Copy Diagnostics** lists detected apps, hook configuration and recent callbacks without folder names or conversation text. To uninstall, turn off hooks first, quit Mochi, then remove `Mochi.app`.
 
-## Updates
+### Updates
 
 The DMG and default source builds check GitHub daily when installed in `/Applications` or `~/Applications`. The menu shows a notice only when an update is available. Disable automatic checks in **Settings**, or choose **Settings → Check for Updates…** at any time.
 
 Installation requires confirmation. Source builds first ask you to choose **Review Official Update** or **View Source**. Installing the release replaces your compiled app and leaves your source files intact. macOS may ask you to grant permissions again after an update.
 
-## Build from source
+### Build from source
 
 Use Swift 6 or newer. Install Apple’s Command Line Tools with `xcode-select --install` if needed. From the repository root, run one of these commands. Open `~/Applications/Mochi.app` afterwards.
 

@@ -2,19 +2,31 @@
   <img src="Docs/mochi.png" width="100" alt="">
 </p>
 <h1 align="center">Mochi</h1>
-<p align="center">把多个 Agent 收进 Mac 菜单栏。状态一眼看清，窗口一点就到眼前。</p>
+<p align="center">多个 Agent 的状态一眼看清，窗口一点就到眼前。</p>
 <p align="center">
   <a href="https://github.com/saideao/Mochi/releases/latest"><strong>下载 Mac 版</strong></a> ·
-  <a href="#功能">功能</a> ·
-  <a href="#从源码构建">从源码构建</a> ·
+  <a href="https://github.com/saideao/Mochi/releases/download/windows-v0.1.2/Mochi-Windows-x64.zip"><strong>下载 Windows 11 x64 预览版</strong></a> ·
   <a href="README.md"><strong>English</strong></a>
+</p>
+<p align="center">
+  <a href="#功能">Mac 版功能</a> ·
+  <a href="#从源码构建">构建 Mac 版</a> ·
+  <a href="windows/README.md">Windows 版指南</a>
 </p>
 
 <p align="center">
-  <img src="Docs/preview.png" width="860" alt="Mochi 菜单中，Codex 已完成，Claude 等你批准，Antigravity 和 Orca 正在运行。顶部菜单栏的笑脸为示例。">
+  <img src="Docs/preview.png" width="860" alt="Mochi 的 Mac 版菜单中，Codex 已完成，Claude 等你批准，Antigravity 和 Orca 正在运行。顶部菜单栏的笑脸为示例。">
 </p>
 
-## 功能
+## Windows 11 x64 预览版
+
+[0.1.2 便携预览版](https://github.com/saideao/Mochi/releases/tag/windows-v0.1.2)仅支持 **Codex、Claude Code 和 Antigravity**。解压 `Mochi-Windows-x64.zip`，运行 `Mochi.exe` 即可。该程序尚未使用 Authenticode 签名。
+
+**从 Windows 0.1.1 升级**时，先退出 Mochi，手动替换原路径下的 `Mochi.exe`，再重新打开。只需手动替换这一次，后续更新使用[独立签名的 Windows 更新清单](windows/docs/updates.md)。
+
+## Mac
+
+### 功能
 
 Codex 在跑测试，Claude 等你批准，刚才那个项目的窗口又被盖住了。打开 Mochi，直接选你要回去的窗口，省得在 Dock 里挨个找。
 
@@ -34,7 +46,7 @@ Codex 在跑测试，Claude 等你批准，刚才那个项目的窗口又被盖�
 
 两项系统权限都可选。macOS 14 及以上允许**录屏**后，每次铺开时才会为每个窗口截一次图，画面只放在内存中。未授权时显示应用图标。允许**辅助功能**后，可以切到同一应用的具体窗口。无法可靠区分时只切到应用，不能指定标签页。
 
-## 安装
+### 安装
 
 如果你在用 Mochi 0.11.0 或 0.11.1，请[先关闭 Hook，再手动安装一次](Docs/0.11.4.md)。
 
@@ -43,7 +55,7 @@ Codex 在跑测试，Claude 等你批准，刚才那个项目的窗口又被盖�
 
 当前版本使用本地签名，尚未经过 Apple 公证。如果 macOS 提示无法验证开发者，请先核对下载来源。确认来自本仓库且信任这个安装包后，再到**系统设置 → 隐私与安全性**选择「仍要打开」。若系统提示含有恶意软件或应用已损坏，请停止安装。
 
-## 支持的编程助手
+### 支持的编程助手
 
 打开常用的应用就能开始。想更快、更准确地看到状态，可以在**设置 → 更准的状态**里逐个开启 Hook。Mochi 不会替你批准任何操作。
 
@@ -84,7 +96,7 @@ Codex 在跑测试，Claude 等你批准，刚才那个项目的窗口又被盖�
 
 </details>
 
-## 本地数据与排查
+### 本地数据与排查
 
 Mochi 读取本机的进程信息和会话日志。Hook 在 `~/Library/Application Support/Mochi/events` 记录状态、时间、会话编号、进程号、工作目录和所在应用。Mochi 不上传对话或窗口预览。检查更新时会访问 GitHub。
 
@@ -92,13 +104,13 @@ Mochi 读取本机的进程信息和会话日志。Hook 在 `~/Library/Applicati
 
 **设置 → 复制诊断信息**会列出已识别的应用、Hook 配置和最近回调，不包含文件夹名或对话内容。卸载前先关闭 Hook，再退出 Mochi，移除 `Mochi.app`。
 
-## 更新
+### 更新
 
 DMG 版和默认源码版安装到 `/Applications` 或 `~/Applications` 后，每天会自动检查一次 GitHub 上的新版本。有更新时，菜单里才会出现提醒。你可以在「设置」中关闭自动检查，也可以随时点**设置 → 检查更新…**。
 
 安装前需要你确认。自编译版还会先让你选择「查看官方更新」或「查看源码」。安装官方发行版会替换当前应用，保留你的源码文件。更新后 macOS 可能要求重新授权。
 
-## 从源码构建
+### 从源码构建
 
 请使用 Swift 6 或更高版本。如果还没有 Apple 命令行工具，先运行 `xcode-select --install`。在仓库根目录选择下面一条命令执行，完成后打开 `~/Applications/Mochi.app`。
 

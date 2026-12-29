@@ -1,0 +1,48 @@
+#pragma code_page(65001)
+#include <windows.h>
+#include "release.h"
+1 ICON "Mochi.ico"
+100 RCDATA "mochiMenu.png"
+101 RCDATA "mochiMenuWorking.png"
+102 RCDATA "mochiMenuDone.png"
+103 RCDATA "mochiMenuMaybe.png"
+104 RCDATA "mochiMenuAsking.png"
+105 RCDATA "mochiMenuApproval.png"
+200 RCDATA "mochiMenu@2x.png"
+201 RCDATA "mochiMenuWorking@2x.png"
+202 RCDATA "mochiMenuDone@2x.png"
+203 RCDATA "mochiMenuMaybe@2x.png"
+204 RCDATA "mochiMenuAsking@2x.png"
+205 RCDATA "mochiMenuApproval@2x.png"
+1 VERSIONINFO
+FILEVERSION MOCHI_VERSION_PARTS
+PRODUCTVERSION MOCHI_VERSION_PARTS
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904b0"
+    BEGIN
+      VALUE "CompanyName","Mochi contributors"
+      VALUE "ProductName","Mochi"
+      VALUE "OriginalFilename","Mochi.exe"
+      VALUE "FileVersion",MOCHI_VERSION
+      VALUE "ProductVersion",MOCHI_VERSION
+      VALUE "FileDescription","Mochi · Agent status"
+    END
+    BLOCK "080404b0"
+    BEGIN
+      VALUE "CompanyName","Mochi contributors"
+      VALUE "ProductName","Mochi"
+      VALUE "OriginalFilename","Mochi.exe"
+      VALUE "FileVersion",MOCHI_VERSION
+      VALUE "ProductVersion",MOCHI_VERSION
+      VALUE "FileDescription","Mochi · 智能助手状态栏"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200, 0x804, 1200
+  END
+END
